@@ -67,6 +67,8 @@ jobs:
       - name: Commit and push
         run: |
           set -euo pipefail
+          # Intent-to-add, so a first run (file not yet tracked) shows up in git diff.
+          git add --intent-to-add gradle/verification-metadata.xml
           if git diff --quiet -- gradle/verification-metadata.xml; then
             echo "::notice::Metadata already current; nothing to push."
             echo "No change: the metadata already covered every artifact." >> "$GITHUB_STEP_SUMMARY"
