@@ -24,7 +24,7 @@ Contributions of code, bug reports, translations and documentation are welcome.
 - **No proprietary dependencies.** No Google Play Services, no closed-source libraries, no trackers. Dependency licences are checked by `licensee` in `./gradlew build`.
 - **No key material in this repository.** Only hashes, in `keymaterial-manifest/`.
 - **Reproducible builds.** Nothing that makes the release build non-deterministic; `reproducible.yml` checks it.
-- **Dependency verification.** A new or bumped dependency needs `gradle/verification-metadata.xml` refreshed: run the *Refresh dependency verification metadata* workflow on your branch.
+- **Dependency verification.** A new or bumped dependency needs `gradle/verification-metadata.xml` refreshed: run the *Refresh dependency verification metadata* workflow on your branch. Dependabot pull requests get this automatically.
 - **Not a medical device.** No dosing, no treatment advice, no alarms in version 1.
 
 ## Pull requests

@@ -41,7 +41,8 @@ The tag runs [`release.yml`](.github/workflows/release.yml) (signed APK, `SHA256
 - [`reproducible.yml`](.github/workflows/reproducible.yml): two independent builds must be byte-identical.
 - [`reuse.yml`](.github/workflows/reuse.yml): REUSE compliance.
 - [`screenshots.yml`](.github/workflows/screenshots.yml): records the store screenshots (Roborazzi) into the Fastlane metadata and commits them back.
-- [`refresh-verification-metadata.yml`](.github/workflows/refresh-verification-metadata.yml): regenerates `gradle/verification-metadata.xml` after a dependency change.
+- [`refresh-verification-metadata.yml`](.github/workflows/refresh-verification-metadata.yml): regenerates `gradle/verification-metadata.xml` after a dependency change (manual).
+- [`dependabot-verification-metadata.yml`](.github/workflows/dependabot-verification-metadata.yml): does the same automatically on Dependabot pull requests, including `distributionSha256Sum` for Gradle wrapper bumps, then re-runs CI.
 - [`transparency-monitor.yml`](.github/workflows/transparency-monitor.yml): daily check of the live F-Droid repository.
 
 ## Self-hosted F-Droid repository
