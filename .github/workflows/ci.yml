@@ -41,6 +41,9 @@ jobs:
           dependency-graph: disabled
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
+      - name: Ported tests are unmodified
+        run: python3 -I scripts/ported_tests.py check
+
       - name: Build, test, lint, licence scan
         run: ./gradlew build --stacktrace
 

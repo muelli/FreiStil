@@ -35,5 +35,16 @@ Upstream describes this material as derived from Abbott's own library. MIT
 covers the upstream authors' contribution only; no redistribution right for
 Abbott-origin material has been stated by anyone.
 
-Code ported from AndroidAPS (AGPL-3.0) and its MIT upstreams is listed here as
-it lands, file by file.
+AndroidAPS
+----------
+
+Unit tests under protocol/src/pendingTest and protocol/src/test that carry a
+"Ported from AndroidAPS-pr5446@1d4cb5d" header are mechanical ports from
+https://github.com/nightscout/AndroidAPS (pull request 5446, commit
+1d4cb5da01bf33b963de8bd861e32205b28b2b8e), licensed under the GNU Affero
+General Public License version 3 without a version restriction (section 14:
+any published version may be chosen), used here under AGPL-3.0-or-later.
+Copyright: AndroidAPS contributors. The module's own NOTICE
+(plugins/libre3/NOTICE) credits its MIT upstreams LibreCRKit and LibreLoop;
+see protocol/ported-tests.sha256 for the file list. Production code ported
+from the same base will be listed here as it lands.
