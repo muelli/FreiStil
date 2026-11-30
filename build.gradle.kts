@@ -10,7 +10,7 @@ plugins {
 }
 
 // Dependency licence scan, the same allow-list for every module. `check` runs it.
-// Anything not listed fails the build; adding to it is a lead decision, recorded in DECISIONS.md.
+// Anything not listed fails the build; extend it only for a free licence F-Droid accepts.
 subprojects {
     apply(plugin = "app.cash.licensee")
     extensions.configure<app.cash.licensee.LicenseeExtension> {

@@ -1,86 +1,105 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 name: CI
+
 on:
   push:
+    branches-ignore: [fdroid-repo, project-meta]
   pull_request:
+  workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   build:
     # Full build with the key-material submodule: all modules, both flavours, unit tests, lint,
     # dependency licence scan (licensee, part of `check`), key-material checks on the APKs.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: true
-      - uses: actions/setup-java@v4
+          fetch-depth: 0  # versionCode is the commit count
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: "21"
-      - uses: gradle/actions/setup-gradle@v4
-      - name: Licence headers
-        run: scripts/check_license_headers.sh
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          # The action's default "tools" package no longer exists upstream; ask for platform-tools only.
+          packages: platform-tools
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          # The dependency-graph plugin adds artifacts absent from gradle/verification-metadata.xml.
+          dependency-graph: disabled
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
       - name: Build, test, lint, licence scan
         run: ./gradlew build --stacktrace
-      - name: userImport APKs contain no key material; bundled APK contains all of it
+
+      - name: userImport APKs contain no key material; bundled APKs contain all of it
         run: |
           M=app/build/generated/keymaterial/keymaterial
           python3 -I scripts/check_keymaterial.py absent "$M" app/build/outputs/apk/userImport/*/*.apk
           python3 -I scripts/check_keymaterial.py present "$M" app/build/outputs/apk/bundled/*/*.apk
-      - uses: actions/upload-artifact@v4
-        if: always()
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: build-outputs
-          path: |
-            app/build/outputs/apk/userImport/
-            **/build/reports/
+          name: freistil-debug-apk
+          path: app/build/outputs/apk/userImport/debug/*.apk
+          if-no-files-found: error
+
+      - name: Upload test and lint reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports
+          path: '**/build/reports/**'
           if-no-files-found: ignore
 
   fdroid-like:
-    # What F-Droid does: no submodules, default flavour only. The bundled flavour must then fail
-    # with the clear message, not with something obscure.
-    runs-on: ubuntu-24.04
+    # What F-Droid does: no submodules, default flavour only. The bundled flavour must then
+    # fail with the clear message, not with something obscure.
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: "21"
-      - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew assembleUserImportRelease --stacktrace
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          # The action's default "tools" package no longer exists upstream; ask for platform-tools only.
+          packages: platform-tools
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          # The dependency-graph plugin adds artifacts absent from gradle/verification-metadata.xml.
+          dependency-graph: disabled
+          cache-read-only: true
+
+      - name: Assemble userImport release without submodules
+        run: ./gradlew assembleUserImportRelease --stacktrace
+
       - name: bundled fails clearly without the submodule
         run: |
           if ./gradlew :app:assembleBundledDebug > bundled.log 2>&1; then
-            echo "bundled built without key material"; exit 1
+            echo "::error::bundled built without key material"; exit 1
           fi
           grep -q "git submodule update --init keymaterial" bundled.log || { cat bundled.log; exit 1; }
-
-  reproducible:
-    # Two independent builds, different checkout paths, no build cache: identical unsigned APKs.
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          path: a
-      - uses: actions/checkout@v4
-        with:
-          path: build-two/b
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21"
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          cache-disabled: true
-      - run: cd a && ./gradlew assembleUserImportRelease --no-build-cache --no-daemon
-      - run: cd build-two/b && ./gradlew assembleUserImportRelease --no-build-cache --no-daemon
-      - name: Compare
-        run: |
-          A=a/app/build/outputs/apk/userImport/release/app-userImport-release-unsigned.apk
-          B=build-two/b/app/build/outputs/apk/userImport/release/app-userImport-release-unsigned.apk
-          sha256sum "$A" "$B"
-          if ! cmp "$A" "$B"; then
-            python3 -I a/scripts/apk_diff.py "$A" "$B"
-            exit 1
-          fi

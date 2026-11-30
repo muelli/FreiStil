@@ -18,8 +18,14 @@ PR refs were fetched as `refs/pull/<n>/head`; the hash below is what was fetched
 | JugglucoNG-pr230 | https://github.com/ctqvva/JugglucoNG | pull/230/head | 7db7c34a6107f7f03f2d6e911f955b62a8d01c3c | 2026-08-28 | GPL-3.0 |
 | libre3-auth-android-server | https://github.com/poml88/libre3-auth-android-server | HEAD | 19a88846eb51b5bad98946ef54fe6b5e257ce443 | 2026-05-20 | MIT |
 | DiaBLE | https://github.com/gui-dos/DiaBLE | HEAD | e6a909c88faeada49f461d30834174cd95db4042 | 2026-07-30 | MIT |
+| KabelWacht | https://github.com/muelli/KabelWacht | HEAD | e3046a97dde8e27818326a8ddcd596120bc118e4 | 2026-11-30 | AGPL-3.0-or-later |
 
 Not code, not mirrored: JugglucoNG issue 3 (pannal/JugglucoNG#3), DiaBLE discussion 22, Juggluco discussion 304.
+
+## Build and release infrastructure
+
+KabelWacht @ e3046a9 is the reference implementation of the fdroid-app skill. Workflows, signing
+derivation, REUSE setup and docs are adapted from it; each adapted file names its source.
 
 ## Base for porting
 

@@ -1,6 +1,30 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import java.security.MessageDigest
 
+// Version: versionCode is the total number of commits (strictly monotonic, no manual bumps);
+// releases are tagged v<versionCode>. Ported from KabelWacht@e3046a9:app/build.gradle.kts:9-28.
+val appVersionCode = try {
+    providers.exec {
+        commandLine("git", "rev-list", "--count", "HEAD")
+        workingDir = rootProject.rootDir
+    }.standardOutput.asText.get().trim().toInt()
+} catch (e: Exception) {
+    // Source tarball without .git
+    1
+}
+
+val isReleaseTag = try {
+    providers.exec {
+        commandLine("git", "describe", "--tags", "--exact-match", "HEAD")
+        workingDir = rootProject.rootDir
+        isIgnoreExitValue = true
+    }.result.get().exitValue == 0
+} catch (e: Exception) {
+    false
+}
+
+val appVersionName = if (isReleaseTag) appVersionCode.toString() else "$appVersionCode-rc"
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
@@ -12,13 +36,12 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        // Application ID: see DECISIONS.md (D3).
+        // Application ID: immutable once published.
         applicationId = "io.github.muelli.freistil"
         minSdk = 31
         targetSdk = 35
-        // F-Droid reads these two literals. A release tag must be "v" + versionName.
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
     }
 
     // userImport: default, ships no key material, the only flavour F-Droid builds.
@@ -39,7 +62,9 @@ android {
     buildTypes {
         release {
             // Unsigned on purpose: CI signs (release.yml) and F-Droid compares against that signature.
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             vcsInfo { include = false }
         }
     }

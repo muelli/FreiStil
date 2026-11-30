@@ -1,29 +1,52 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Records the store screenshots (Roborazzi on Robolectric, no emulator) into
 # fastlane/metadata/android/en-US/images/phoneScreenshots and commits them back when they changed.
+# Used instead of the fdroid-app skill's emulator script: the app has no sensor in CI, and
+# rendering composables with fixed state needs no demo backend.
 name: Screenshots
+
 on:
   push:
-    branches-ignore: [main]
-    paths: ["app/**", "gradle/**", ".github/workflows/screenshots.yml"]
+    branches-ignore: [main, fdroid-repo, project-meta]
+    paths: ['app/**', 'gradle/**', '.github/workflows/screenshots.yml']
   workflow_dispatch:
+
 permissions:
   contents: write
+
 jobs:
   record:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: "21"
-      - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew :app:recordRoborazziUserImportDebug --stacktrace
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platform-tools
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          dependency-graph: disabled
+          cache-read-only: true
+
+      - name: Record screenshots
+        run: ./gradlew :app:recordRoborazziUserImportDebug --stacktrace
+
       - name: Commit changed screenshots
         run: |
           git add fastlane/metadata/android/en-US/images/phoneScreenshots
           if git diff --cached --quiet; then echo "screenshots unchanged"; exit 0; fi
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
             commit -m "Update store screenshots"
           git push
