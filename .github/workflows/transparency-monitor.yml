@@ -44,6 +44,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: scripts/verify-transparency.sh
 
+      - name: Check the live index for duplicated or missing versions
+        if: steps.gate.outputs.published == 'true'
+        run: python3 -I scripts/verify-index.py "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/fdroid/repo" --app io.github.muelli.freistil
+
       - name: Raise the alarm
         if: failure()
         env:

@@ -18,7 +18,7 @@ import org.robolectric.annotation.GraphicsMode
 class HomeScreenshotTest {
     @Test
     fun noSensor() {
-        captureRoboImage(filePath = "$SCREENSHOTS/1_no_sensor.png") { HomeScreen() }
+        captureRoboImage(filePath = "$SCREENSHOTS/1.png") { HomeScreen() }
     }
 
     private companion object {
