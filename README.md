@@ -14,7 +14,7 @@ git submodule update --init keymaterial
 scripts/ci-local.sh                   # what CI runs
 ```
 
-JDK 21, Android SDK with compile SDK 37. Modules: `:protocol` (pure JVM), `:transport`, `:store`, `:app`.
+JDK 21, Android SDK with compile SDK 37.1. Modules: `:protocol` (pure JVM), `:transport`, `:store`, `:app`.
 
 ### Flavours
 

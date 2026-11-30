@@ -7,7 +7,7 @@ toolchain give an identical APK, apart from the signature. Adapted from KabelWac
 ## Toolchain
 
 - JDK 21 (Temurin)
-- Android SDK, compile SDK 37, target SDK 35
+- Android SDK, compile SDK 37.1, target SDK 35
 - Gradle via the committed wrapper
 
 ## Steps

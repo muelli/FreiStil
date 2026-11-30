@@ -9,7 +9,7 @@ Contributions of code, bug reports, translations and documentation are welcome.
    git clone https://github.com/muelli/FreiStil
    git submodule update --init keymaterial   # optional
    ```
-2. You need JDK 21 and the Android SDK (compile SDK 37).
+2. You need JDK 21 and the Android SDK (compile SDK 37.1).
 3. Build and test:
    ```bash
    ./gradlew build              # needs the submodule

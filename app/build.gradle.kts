@@ -33,7 +33,13 @@ plugins {
 
 android {
     namespace = "io.github.muelli.freistil"
-    compileSdk = 37
+    // API 37.1: required by Compose 1.13 (compose-bom 2026.11.01). Syntax as in
+    // KabelWacht@e3046a9:app/build.gradle.kts.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         // Application ID: immutable once published.
