@@ -2,7 +2,7 @@
 # Versions follow the base (AndroidAPS-pr5446 @ 1d4cb5d, gradle/libs.versions.toml) where it has them,
 # so ported code builds against what it was tested with. Change only in the lead's own package.
 [versions]
-agp = "9.5.1"
+agp = "9.5.3"
 kotlin = "2.4.21"
 ksp = "2.3.12"
 room = "2.8.5"
