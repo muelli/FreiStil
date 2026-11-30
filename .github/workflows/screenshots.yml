@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Records the store screenshots (Roborazzi on Robolectric, no emulator) into
+# fastlane/metadata/android/en-US/images/phoneScreenshots and commits them back when they changed.
+name: Screenshots
+on:
+  push:
+    branches-ignore: [main]
+    paths: ["app/**", "gradle/**", ".github/workflows/screenshots.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  record:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew :app:recordRoborazziUserImportDebug --stacktrace
+      - name: Commit changed screenshots
+        run: |
+          git add fastlane/metadata/android/en-US/images/phoneScreenshots
+          if git diff --cached --quiet; then echo "screenshots unchanged"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "Update store screenshots"
+          git push

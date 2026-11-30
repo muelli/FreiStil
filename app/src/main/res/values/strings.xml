@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<resources>
+    <string name="app_name" translatable="false">FreiStil</string>
+    <string name="no_sensor">No sensor connected</string>
+    <string name="safety_notice">Not a medical device. Do not make treatment decisions from this app. It has no alarms.</string>
+</resources>

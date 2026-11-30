@@ -1,0 +1,86 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    # Full build with the key-material submodule: all modules, both flavours, unit tests, lint,
+    # dependency licence scan (licensee, part of `check`), key-material checks on the APKs.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Licence headers
+        run: scripts/check_license_headers.sh
+      - name: Build, test, lint, licence scan
+        run: ./gradlew build --stacktrace
+      - name: userImport APKs contain no key material; bundled APK contains all of it
+        run: |
+          M=app/build/generated/keymaterial/keymaterial
+          python3 -I scripts/check_keymaterial.py absent "$M" app/build/outputs/apk/userImport/*/*.apk
+          python3 -I scripts/check_keymaterial.py present "$M" app/build/outputs/apk/bundled/*/*.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: build-outputs
+          path: |
+            app/build/outputs/apk/userImport/
+            **/build/reports/
+          if-no-files-found: ignore
+
+  fdroid-like:
+    # What F-Droid does: no submodules, default flavour only. The bundled flavour must then fail
+    # with the clear message, not with something obscure.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew assembleUserImportRelease --stacktrace
+      - name: bundled fails clearly without the submodule
+        run: |
+          if ./gradlew :app:assembleBundledDebug > bundled.log 2>&1; then
+            echo "bundled built without key material"; exit 1
+          fi
+          grep -q "git submodule update --init keymaterial" bundled.log || { cat bundled.log; exit 1; }
+
+  reproducible:
+    # Two independent builds, different checkout paths, no build cache: identical unsigned APKs.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: a
+      - uses: actions/checkout@v4
+        with:
+          path: build-two/b
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-disabled: true
+      - run: cd a && ./gradlew assembleUserImportRelease --no-build-cache --no-daemon
+      - run: cd build-two/b && ./gradlew assembleUserImportRelease --no-build-cache --no-daemon
+      - name: Compare
+        run: |
+          A=a/app/build/outputs/apk/userImport/release/app-userImport-release-unsigned.apk
+          B=build-two/b/app/build/outputs/apk/userImport/release/app-userImport-release-unsigned.apk
+          sha256sum "$A" "$B"
+          if ! cmp "$A" "$B"; then
+            python3 -I a/scripts/apk_diff.py "$A" "$B"
+            exit 1
+          fi

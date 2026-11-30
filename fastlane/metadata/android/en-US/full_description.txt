@@ -1,0 +1,7 @@
+FreiStil reads FreeStyle Libre 3 and Libre 3 Plus sensors directly over NFC and Bluetooth LE. It needs no account and no cloud, and has no INTERNET permission.
+
+<b>Not a medical device.</b> FreiStil is unofficial and not affiliated with Abbott. Readings may be wrong or stale. Do not make treatment decisions from it. It has no alarms; while FreiStil owns a sensor, the official app stays silent.
+
+Pairing a new sensor needs key material that this app does not ship. You import it as a file; the app checks its SHA-256 before using it.
+
+Status: in development. Nothing has been confirmed on a real sensor yet.

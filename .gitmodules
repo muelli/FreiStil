@@ -1,0 +1,4 @@
+[submodule "keymaterial"]
+	path = keymaterial
+	url = https://github.com/pov-it/LibreCRKit
+	branch = trio
