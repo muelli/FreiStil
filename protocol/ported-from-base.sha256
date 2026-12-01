@@ -5,6 +5,8 @@ dd0fa9b5e6d0da1d03e2b93c1ea7f7309800060094ac337589c691b4940b0343  plugins/libre3
 eac028a386bdf530cf5e2afebd82cc5efb295a339fecd3e71f0f67c887272015  plugins/libre3/src/commonMain/kotlin/app/aaps/plugins/libre3/gatt/Libre3BleFraming.kt
 0b5c6e0667aac5645bbd71e48d7923d7dcad607cd805e368d6668a51b82541b0  plugins/libre3/src/commonMain/kotlin/app/aaps/plugins/libre3/gatt/Libre3BluetoothUuids.kt
 63c4a4d918c7bca59410fcda3a3ad492f95c109805aca19d2bf0015984029681  plugins/libre3/src/commonMain/kotlin/app/aaps/plugins/libre3/gatt/Libre3GattClient.kt
+48badb1b84c854611ae22078b1548776dafec06028acbac87e91918c1b431d3b  plugins/libre3/src/commonMain/kotlin/app/aaps/plugins/libre3/Libre3LogMask.kt
+7e9449f2f4f3a4f9e1c0a34c5e356e9cb4745fd1fcca3dda8b439a67a5750522  plugins/libre3/src/commonMain/kotlin/app/aaps/plugins/libre3/Libre3LogMarkers.kt
 24677d8279232e0bebcba97dd3079a1ce7327e6197bfa45cf8bd1ce734fd8421  plugins/libre3/src/commonTest/kotlin/app/aaps/plugins/libre3/Libre3HexTest.kt
 3f4cfcd8273af8790ced8e958c1e3ae994b94f7e2f35666bc76f48109fe48bfb  plugins/libre3/src/commonTest/kotlin/app/aaps/plugins/libre3/Libre3LogMaskTest.kt
 c6f7a2e9a8ae6ed8a804f8ffd50d9a0477a8a7575416e537150ca07ba78775c5  plugins/libre3/src/commonTest/kotlin/app/aaps/plugins/libre3/crypto/Libre3SharedCryptoTest.kt

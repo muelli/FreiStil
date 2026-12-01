@@ -38,6 +38,9 @@ MAIN_FILES = [
     ("commonMain", "gatt/Libre3BleFraming.kt"),
     ("commonMain", "gatt/Libre3BluetoothUuids.kt"),
     ("commonMain", "gatt/Libre3GattClient.kt"),
+    # WP-L: log masking and markers (Libre3Log itself is adapted by a worker, not ported)
+    ("commonMain", "Libre3LogMask.kt"),
+    ("commonMain", "Libre3LogMarkers.kt"),
 ]
 
 # Base test files that belong to :protocol (pure JVM). Left out on purpose:
