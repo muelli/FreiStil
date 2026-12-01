@@ -65,6 +65,29 @@ MAIN_FILES = [
     ("commonMain", "crypto/firstpair/Libre3FirstPairSources.kt"),
     ("commonMain", "crypto/firstpair/Libre3FirstPairBytes.kt"),
     ("commonMain", "crypto/firstpair/Libre3FirstPairVm.kt"),
+    # WP7 L2: the rest of the first-pair scheme and the ephemeral keys (the P-256 window multiply is
+    # adapted by a worker)
+    ("commonMain", "crypto/Libre3EphemeralKeys.kt"),
+    ("commonMain", "crypto/firstpair/Libre3FirstPair633fa8Null.kt"),
+    ("commonMain", "crypto/firstpair/Libre3FirstPair633fa8Tail.kt"),
+    ("commonMain", "crypto/firstpair/Libre3FirstPair6388f0Stream.kt"),
+    ("commonMain", "crypto/firstpair/Libre3FirstPair63c278.kt"),
+    ("commonMain", "crypto/firstpair/Libre3FirstPair63c278Words.kt"),
+    ("commonMain", "crypto/firstpair/Libre3FirstPair6421c0.kt"),
+    ("commonMain", "crypto/firstpair/Libre3FirstPair642f60.kt"),
+    ("commonMain", "crypto/firstpair/Libre3FirstPair642f60Words.kt"),
+    ("commonMain", "crypto/firstpair/Libre3FirstPair6473d0.kt"),
+    ("commonMain", "crypto/firstpair/Libre3FirstPair6473d0Words.kt"),
+    ("commonMain", "crypto/firstpair/Libre3FirstPairArithmetic.kt"),
+    ("commonMain", "crypto/firstpair/Libre3FirstPairCallerRows.kt"),
+    ("commonMain", "crypto/firstpair/Libre3FirstPairDigest.kt"),
+    ("commonMain", "crypto/firstpair/Libre3FirstPairDigestHelpers.kt"),
+    ("commonMain", "crypto/firstpair/Libre3FirstPairLowSeed.kt"),
+    ("commonMain", "crypto/firstpair/Libre3FirstPairP256.kt"),
+    ("commonMain", "crypto/firstpair/Libre3FirstPairProcess2P5Public.kt"),
+    ("commonMain", "crypto/firstpair/Libre3FirstPairStreamSeeds.kt"),
+    ("commonMain", "crypto/firstpair/Libre3FirstPairStreamStart.kt"),
+    ("commonMain", "crypto/firstpair/Libre3FirstPairWorkspaces.kt"),
 ]
 
 # Base test files that belong to :protocol (pure JVM). Left out on purpose:
