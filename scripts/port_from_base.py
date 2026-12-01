@@ -100,6 +100,11 @@ MAIN_FILES = [
     ("commonMain", "crypto/Libre3FirstPairPhase5Source.kt"),
     # WP7 L4: sensor identity types and the session (Libre3MacArbiter.kt waits for WP9; the store
     # interfaces are lines 13-76 of identity/Libre3SensorStore.kt, see identity/Libre3SessionStores.kt)
+    # WP10a: driver contract, callbacks, warm-up state and platform seam
+    ("commonMain", "Libre3CgmDriver.kt"),
+    ("commonMain", "Libre3GlucoseWatcher.kt"),
+    ("commonMain", "Libre3WarmupState.kt"),
+    ("commonMain", "Libre3Platform.kt"),
     ("commonMain", "identity/Libre3SensorIdentity.kt"),
     ("commonMain", "identity/Libre3SensorPrefs.kt"),
     ("commonMain", "session/Libre3BleSession.kt"),
