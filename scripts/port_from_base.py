@@ -34,6 +34,10 @@ MAIN_FILES = [
     ("commonMain", "Libre3Hex.kt"),
     ("commonMain", "nfc/Libre3NfcUids.kt"),
     ("commonMain", "nfc/Libre3NfcCommands.kt"),
+    # WP4: BLE framing, sensor GATT UUIDs, the GATT client interface (no shutdown command)
+    ("commonMain", "gatt/Libre3BleFraming.kt"),
+    ("commonMain", "gatt/Libre3BluetoothUuids.kt"),
+    ("commonMain", "gatt/Libre3GattClient.kt"),
 ]
 
 # Base test files that belong to :protocol (pure JVM). Left out on purpose:
