@@ -94,6 +94,7 @@ MAIN_FILES = [
     # WP7 L4: sensor identity types and the session (Libre3MacArbiter.kt waits for WP9; the store
     # interfaces are lines 13-76 of identity/Libre3SensorStore.kt, see identity/Libre3SessionStores.kt)
     ("commonMain", "identity/Libre3SensorIdentity.kt"),
+    ("commonMain", "identity/Libre3SensorPrefs.kt"),
     ("commonMain", "session/Libre3BleSession.kt"),
     ("commonMain", "session/Libre3DisconnectPolicy.kt"),
     ("commonMain", "session/Libre3GattHandshakeTransport.kt"),
