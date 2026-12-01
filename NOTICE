@@ -46,5 +46,5 @@ General Public License version 3 without a version restriction (section 14:
 any published version may be chosen), used here under AGPL-3.0-or-later.
 Copyright: AndroidAPS contributors. The module's own NOTICE
 (plugins/libre3/NOTICE) credits its MIT upstreams LibreCRKit and LibreLoop;
-see protocol/ported-tests.sha256 for the file list. Production code ported
+see protocol/ported-from-base.sha256 for the file list. Production code ported
 from the same base will be listed here as it lands.

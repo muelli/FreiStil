@@ -1,4 +1,7 @@
-# SHA-256 of the base test files, AndroidAPS-pr5446@1d4cb5da01bf33b963de8bd861e32205b28b2b8e. Checked by scripts/ported_tests.py.
+# SHA-256 of the ported base files, AndroidAPS-pr5446@1d4cb5da01bf33b963de8bd861e32205b28b2b8e. Checked by scripts/port_from_base.py.
+78bd387ef2e2569b1630c014936f423d7dd21cfa5ae5e93b52ca671911c97d61  plugins/libre3/src/commonMain/kotlin/app/aaps/plugins/libre3/Libre3Hex.kt
+9bf32abfa1083be24522a1137d9b5ac3506f59de181276a0efe1756c6a68f77a  plugins/libre3/src/commonMain/kotlin/app/aaps/plugins/libre3/nfc/Libre3NfcUids.kt
+dd0fa9b5e6d0da1d03e2b93c1ea7f7309800060094ac337589c691b4940b0343  plugins/libre3/src/commonMain/kotlin/app/aaps/plugins/libre3/nfc/Libre3NfcCommands.kt
 24677d8279232e0bebcba97dd3079a1ce7327e6197bfa45cf8bd1ce734fd8421  plugins/libre3/src/commonTest/kotlin/app/aaps/plugins/libre3/Libre3HexTest.kt
 3f4cfcd8273af8790ced8e958c1e3ae994b94f7e2f35666bc76f48109fe48bfb  plugins/libre3/src/commonTest/kotlin/app/aaps/plugins/libre3/Libre3LogMaskTest.kt
 c6f7a2e9a8ae6ed8a804f8ffd50d9a0477a8a7575416e537150ca07ba78775c5  plugins/libre3/src/commonTest/kotlin/app/aaps/plugins/libre3/crypto/Libre3SharedCryptoTest.kt

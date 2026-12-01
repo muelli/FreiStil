@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Mechanical port of the base's unit tests, and the check that keeps them untouched.
+"""Mechanical port of base files into :protocol, and the check that keeps them untouched.
 
-    ported_tests.py port <AndroidAPS checkout at 1d4cb5d>   # write protocol/src/pendingTest + manifest
-    ported_tests.py check                                   # verify every ported test is unmodified
+    port_from_base.py port <AndroidAPS checkout at 1d4cb5d>   # (re)write ported files + manifest
+    port_from_base.py check                                   # verify every ported file is unmodified
 
-A ported file is the base file with two changes only: the four-line header below is prepended,
-and the package prefix app.aaps.plugins.libre3 becomes io.github.muelli.freistil.protocol.
-`check` reverses both and compares the SHA-256 with the manifest
-protocol/ported-tests.sha256, which records the base files' hashes. It looks in
-protocol/src/pendingTest (not compiled by default) and protocol/src/test (moved there by the
-work package that implements the code under test), so a test edited after porting fails CI.
+A ported file is the base file with two changes only: a four-line header is prepended, and the
+package prefix app.aaps.plugins.libre3 becomes io.github.muelli.freistil.protocol. `check`
+reverses both and compares the SHA-256 with protocol/ported-from-base.sha256, which records the
+base files' hashes, so an edit after porting fails CI.
+
+Tests live in protocol/src/pendingTest (not compiled by default) until the work package that
+implements the code under test moves them to protocol/src/test. Production files that need no
+adaptation are ported straight into protocol/src/main. A production file that needs changes is
+not listed here: a worker adapts it, citing the base file and lines.
 """
 import hashlib
 import pathlib
@@ -21,8 +24,17 @@ BASE_COMMIT = "1d4cb5da01bf33b963de8bd861e32205b28b2b8e"
 BASE_PREFIX = "plugins/libre3/src"
 OLD_PKG = "app.aaps.plugins.libre3"
 NEW_PKG = "io.github.muelli.freistil.protocol"
-MANIFEST = ROOT / "protocol/ported-tests.sha256"
-DIRS = [ROOT / "protocol/src/pendingTest/kotlin", ROOT / "protocol/src/test/kotlin"]
+MANIFEST = ROOT / "protocol/ported-from-base.sha256"
+TEST_DIRS = [ROOT / "protocol/src/pendingTest/kotlin", ROOT / "protocol/src/test/kotlin"]
+MAIN_DIR = ROOT / "protocol/src/main/kotlin"
+
+# Production files ported unchanged (no platform or AndroidAPS types), by work package.
+MAIN_FILES = [
+    # WP3: hex helpers, NFC command constants, NFC frames, CRC16, reply parsers
+    ("commonMain", "Libre3Hex.kt"),
+    ("commonMain", "nfc/Libre3NfcUids.kt"),
+    ("commonMain", "nfc/Libre3NfcCommands.kt"),
+]
 
 # Base test files that belong to :protocol (pure JVM). Left out on purpose:
 #   androidHostTest Libre3CgmDriversStagingTest.kt   AndroidAPS driver registry, not ported
@@ -77,11 +89,12 @@ def base_path(source_set: str, rel: str) -> str:
 
 # REUSE-IgnoreStart
 def header(source_set: str, rel: str) -> str:
+    note = " Read-only." if source_set.endswith("Test") else ""
     return (
         "// SPDX-FileCopyrightText: AndroidAPS contributors\n"
         "// SPDX-License-Identifier: AGPL-3.0-or-later\n"
         f"// Ported from AndroidAPS-pr5446@{BASE_COMMIT[:7]}:{base_path(source_set, rel)}\n"
-        f"// Mechanical port: {OLD_PKG} renamed to {NEW_PKG}; nothing else changed. Read-only.\n"
+        f"// Mechanical port: {OLD_PKG} renamed to {NEW_PKG}; nothing else changed.{note}\n"
     )
 # REUSE-IgnoreEnd
 
@@ -90,22 +103,28 @@ def sha256(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()
 
 
+def candidates(source_set: str, rel: str) -> list:
+    dirs = [MAIN_DIR] if source_set.endswith("Main") else TEST_DIRS
+    return [d / NEW_PKG.replace(".", "/") / rel for d in dirs]
+
+
 def port(base_root: pathlib.Path) -> None:
     lines = []
-    for source_set, rel in FILES:
+    for source_set, rel in MAIN_FILES + FILES:
         src = base_root / base_path(source_set, rel)
         text = src.read_text()
         if NEW_PKG in text:
             sys.exit(f"{src}: already contains {NEW_PKG}; the rename would not be reversible")
-        dst = DIRS[0] / NEW_PKG.replace(".", "/") / rel
+        existing = [p for p in candidates(source_set, rel) if p.is_file()]
+        dst = existing[0] if existing else candidates(source_set, rel)[0]
         dst.parent.mkdir(parents=True, exist_ok=True)
         dst.write_text(header(source_set, rel) + text.replace(OLD_PKG, NEW_PKG))
         lines.append(f"{sha256(text)}  {base_path(source_set, rel)}")
     MANIFEST.write_text(
-        f"# SHA-256 of the base test files, AndroidAPS-pr5446@{BASE_COMMIT}. Checked by scripts/ported_tests.py.\n"
+        f"# SHA-256 of the ported base files, AndroidAPS-pr5446@{BASE_COMMIT}. Checked by scripts/port_from_base.py.\n"
         + "\n".join(lines) + "\n"
     )
-    print(f"ported {len(FILES)} files")
+    print(f"ported {len(MAIN_FILES)} production and {len(FILES)} test files")
 
 
 def check() -> int:
@@ -115,12 +134,12 @@ def check() -> int:
             digest, path = line.split(maxsplit=1)
             expected[path] = digest
     failed = 0
-    for source_set, rel in FILES:
+    entries = MAIN_FILES + FILES
+    for source_set, rel in entries:
         bp = base_path(source_set, rel)
-        found = [d / NEW_PKG.replace(".", "/") / rel for d in DIRS]
-        found = [p for p in found if p.is_file()]
+        found = [p for p in candidates(source_set, rel) if p.is_file()]
         if len(found) != 1:
-            print(f"FAIL {rel}: expected in exactly one of pendingTest/test, found {len(found)}")
+            print(f"FAIL {source_set} {rel}: expected exactly one ported copy, found {len(found)}")
             failed += 1
             continue
         text = found[0].read_text()
@@ -133,7 +152,7 @@ def check() -> int:
         if sha256(original) != expected.get(bp):
             print(f"FAIL {found[0].relative_to(ROOT)}: differs from the base file")
             failed += 1
-    print(f"ported tests: {len(FILES) - failed}/{len(FILES)} unmodified")
+    print(f"ported files: {len(entries) - failed}/{len(entries)} unmodified")
     return 1 if failed else 0
 
 
