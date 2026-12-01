@@ -25,6 +25,7 @@ Contributions of code, bug reports, translations and documentation are welcome.
 - **No key material in this repository.** Only hashes, in `keymaterial-manifest/`.
 - **Reproducible builds.** Nothing that makes the release build non-deterministic; `reproducible.yml` checks it.
 - **Dependency verification.** A new or bumped dependency needs `gradle/verification-metadata.xml` refreshed: run the *Refresh dependency verification metadata* workflow on your branch. Dependabot pull requests get this automatically.
+- **Comments.** Comment lines do not exceed the code lines they describe. Write them in [ASD-STE100](https://www.asd-ste100.org/) Simplified Technical English: short sentences, active voice, present tense, simple words. Say why, not what.
 - **Not a medical device.** No dosing, no treatment advice, no alarms in version 1.
 
 ## Pull requests

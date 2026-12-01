@@ -1,19 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Non-secret configuration for the self-hosted F-Droid repository.
-# Adapted from KabelWacht@e3046a9:fdroid/config.yml.
-#
-# The publish-fdroid workflow copies this file into the repo working directory and appends the
-# signing settings (keystore path and passphrase, derived from FDROID_SIGNING_SEED) at build time.
-# Those lines are never committed.
-
+# Settings for the self-hosted F-Droid repository. publish-fdroid.yml adds the signing settings at build time.
 repo_url: "https://muelli.github.io/FreiStil/fdroid/repo"
 repo_name: "FreiStil"
 repo_description: >-
   F-Droid repository that publishes signed FreiStil builds (Libre 3 sensor reader),
   built automatically from this project's commits and tags in CI.
-
-# Repository icon; the publish workflow places fastlane's icon.png at this path.
 repo_icon: icon.png
-
-# Keep every published version in the main repo (no separate archive).
+# Keep all versions in the main repository.
 archive_older: 0
