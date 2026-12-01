@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: AndroidAPS contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Adapted from AndroidAPS-pr5446@1d4cb5d:plugins/libre3/src/commonMain/kotlin/app/aaps/plugins/libre3/session/Libre3MacArbiter.kt:
-// package renamed; AapsLock replaced by ReentrantLock.
+// package renamed; AapsLock replaced by ReentrantLock; em-dashes made hyphens.
 package io.github.muelli.freistil.protocol.session
 
 import java.util.concurrent.locks.ReentrantLock
@@ -13,8 +13,8 @@ import io.github.muelli.freistil.protocol.Libre3LogMask
 /**
  * Gives the physical sensor an owner.
  *
- * The pre-soak separates everything that can be separated — preferences file, executor, driver
- * instance — and the one thing it cannot separate is the sensor itself. Two drivers on one Libre 3
+ * The pre-soak separates everything that can be separated - preferences file, executor, driver
+ * instance - and the one thing it cannot separate is the sensor itself. Two drivers on one Libre 3
  * means two `BluetoothGatt` clients over a single link, both subscribed to the same characteristics,
  * so each receives the other's notifications and the sensor sees one interleaved stream of two
  * pairings. Neither side finishes.
@@ -26,7 +26,7 @@ import io.github.muelli.freistil.protocol.Libre3LogMask
  *
  * ⚠️ The owner token must **not** be the driver's slot name. `Libre3CgmDriverReal` keeps its slot
  * name for the whole life of the instance, on purpose, so a bug report stays readable across a
- * promotion — a promoted instance is production but still calls itself "presoak". Keying the map on
+ * promotion - a promoted instance is production but still calls itself "presoak". Keying the map on
  * that name would let the next pre-soak take over the promoted instance's claim, and the invariant
  * would break after the very first promotion. Each driver instance passes a token of its own
  * instead.
@@ -58,7 +58,7 @@ object Libre3MacArbiter {
             val current = owners[key]
             if (current != null && current != owner) {
                 Libre3Log.w(
-                    "${Libre3LogMarkers.SESSION}: [$owner] sensor claim refused — ${Libre3LogMask.mac(key)} " +
+                    "${Libre3LogMarkers.SESSION}: [$owner] sensor claim refused - ${Libre3LogMask.mac(key)} " +
                         "is held by [$current]; two links on one sensor break both pairings",
                 )
                 return false

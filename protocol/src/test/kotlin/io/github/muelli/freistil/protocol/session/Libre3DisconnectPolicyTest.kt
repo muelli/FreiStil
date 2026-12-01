@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: AndroidAPS contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Ported from AndroidAPS-pr5446@1d4cb5d:plugins/libre3/src/androidHostTest/kotlin/app/aaps/plugins/libre3/session/Libre3DisconnectPolicyTest.kt
-// Mechanical port: app.aaps.plugins.libre3 renamed to io.github.muelli.freistil.protocol; nothing else changed. Read-only.
+// Mechanical port: app.aaps.plugins.libre3 renamed to io.github.muelli.freistil.protocol; em-dashes made hyphens; nothing else changed. Read-only.
 package io.github.muelli.freistil.protocol.session
 
 import com.google.common.truth.Truth.assertThat

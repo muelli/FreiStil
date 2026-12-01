@@ -5,10 +5,11 @@
     port_from_base.py port <AndroidAPS checkout at 1d4cb5d>   # (re)write ported files + manifest
     port_from_base.py check                                   # verify every ported file is unmodified
 
-A ported file is the base file with two changes only: a four-line header is prepended, and the
-package prefix app.aaps.plugins.libre3 becomes io.github.muelli.freistil.protocol. `check`
-reverses both and compares the SHA-256 with protocol/ported-from-base.sha256, which records the
-base files' hashes, so an edit after porting fails CI.
+A ported file is the base file with three changes only: a four-line header is prepended, the
+package prefix app.aaps.plugins.libre3 becomes io.github.muelli.freistil.protocol, and every
+em-dash becomes a hyphen (project rule). `check` reverses the first two and compares the SHA-256
+with protocol/ported-from-base.sha256, which records the hashes of the base files with that same
+em-dash replacement, so an edit after porting fails CI.
 
 Tests live in protocol/src/pendingTest (not compiled by default) until the work package that
 implements the code under test moves them to protocol/src/test. Production files that need no
@@ -25,6 +26,12 @@ BASE_PREFIX = "plugins/libre3/src"
 OLD_PKG = "app.aaps.plugins.libre3"
 NEW_PKG = "io.github.muelli.freistil.protocol"
 MANIFEST = ROOT / "protocol/ported-from-base.sha256"
+EM_DASH = "\u2014"
+
+
+def normalize(text: str) -> str:
+    """The base text as FreiStil keeps it: em-dashes become hyphens."""
+    return text.replace(EM_DASH, "-")
 TEST_DIRS = [ROOT / "protocol/src/pendingTest/kotlin", ROOT / "protocol/src/test/kotlin"]
 MAIN_DIR = ROOT / "protocol/src/main/kotlin"
 
@@ -165,7 +172,7 @@ def header(source_set: str, rel: str) -> str:
         "// SPDX-FileCopyrightText: AndroidAPS contributors\n"
         "// SPDX-License-Identifier: AGPL-3.0-or-later\n"
         f"// Ported from AndroidAPS-pr5446@{BASE_COMMIT[:7]}:{base_path(source_set, rel)}\n"
-        f"// Mechanical port: {OLD_PKG} renamed to {NEW_PKG}; nothing else changed.{note}\n"
+        f"// Mechanical port: {OLD_PKG} renamed to {NEW_PKG}; em-dashes made hyphens; nothing else changed.{note}\n"
     )
 # REUSE-IgnoreEnd
 
@@ -183,7 +190,7 @@ def port(base_root: pathlib.Path) -> None:
     lines = []
     for source_set, rel in MAIN_FILES + FILES:
         src = base_root / base_path(source_set, rel)
-        text = src.read_text()
+        text = normalize(src.read_text())
         if NEW_PKG in text:
             sys.exit(f"{src}: already contains {NEW_PKG}; the rename would not be reversible")
         existing = [p for p in candidates(source_set, rel) if p.is_file()]

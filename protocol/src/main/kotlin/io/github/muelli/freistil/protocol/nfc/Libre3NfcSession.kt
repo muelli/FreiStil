@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: AndroidAPS contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Adapted from AndroidAPS-pr5446@1d4cb5d:plugins/libre3/src/commonMain/kotlin/app/aaps/plugins/libre3/nfc/Libre3NfcSession.kt:
-// package renamed; DEFAULT_WARMUP_MINUTES copied from identity/Libre3SensorStore.kt:448-449 (that store is not ported).
+// package renamed; DEFAULT_WARMUP_MINUTES copied from identity/Libre3SensorStore.kt:448-449 (that store is not ported); em-dashes made hyphens.
 package io.github.muelli.freistil.protocol.nfc
 
 import io.github.muelli.freistil.protocol.Libre3Log
@@ -54,7 +54,7 @@ class Libre3NfcSession(
     private val nowMs: () -> Long = { Clock.System.now().toEpochMilliseconds() },
     /**
      * Asked before the activation command is sent, with the serial just read from the patch info.
-     * Returning true stops the scan there — the sensor is untouched and no PIN is written.
+     * Returning true stops the scan there - the sensor is untouched and no PIN is written.
      */
     private val veto: (serialNumber: String) -> Boolean = { false },
 ) {
