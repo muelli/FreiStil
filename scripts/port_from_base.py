@@ -41,6 +41,15 @@ MAIN_FILES = [
     # WP-L: log masking and markers (Libre3Log itself is adapted by a worker, not ported)
     ("commonMain", "Libre3LogMask.kt"),
     ("commonMain", "Libre3LogMarkers.kt"),
+    # WP5: AES-CCM data plane, data frames, realtime glucose and patch status parsers, warm-up clock
+    # (Libre3StandardAes.kt and parse/Libre3GlucoseFrameAssembler.kt are adapted by a worker)
+    ("commonMain", "crypto/Libre3AesCcm.kt"),
+    ("commonMain", "crypto/Libre3DataPlaneCrypto.kt"),
+    ("commonMain", "parse/Libre3DataFrame.kt"),
+    ("commonMain", "parse/Libre3GlucoseParser.kt"),
+    ("commonMain", "parse/Libre3PatchStatusParser.kt"),
+    ("commonMain", "Libre3GlucoseSample.kt"),
+    ("commonMain", "warmup/Libre3WarmupClock.kt"),
 ]
 
 # Base test files that belong to :protocol (pure JVM). Left out on purpose:
