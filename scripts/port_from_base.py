@@ -50,6 +50,9 @@ MAIN_FILES = [
     ("commonMain", "parse/Libre3PatchStatusParser.kt"),
     ("commonMain", "Libre3GlucoseSample.kt"),
     ("commonMain", "warmup/Libre3WarmupClock.kt"),
+    # WP6: sensor certificate parse and verify (Libre3Ec.kt and Libre3RandomSource.kt are adapted
+    # by a worker; the P-256 scalar multiply and the ephemeral keys belong to WP7)
+    ("commonMain", "crypto/Libre3SensorCert.kt"),
 ]
 
 # Base test files that belong to :protocol (pure JVM). Left out on purpose:

@@ -14,6 +14,7 @@ a36ceecd178295e398db99303a554c3904177d521f282095d9b4cec1b3226492  plugins/libre3
 e93577c563bb2b3bafa8729143ae90919ff43214159a378dcc68a1f1cb88e50a  plugins/libre3/src/commonMain/kotlin/app/aaps/plugins/libre3/parse/Libre3PatchStatusParser.kt
 1a87caf9da592a9151d15de1e585fb28c4276e7e21b592571845ac584af5d945  plugins/libre3/src/commonMain/kotlin/app/aaps/plugins/libre3/Libre3GlucoseSample.kt
 964ccd07770e5e226b40af549a99eea8156bf9fb322d10c255cba112700f2a90  plugins/libre3/src/commonMain/kotlin/app/aaps/plugins/libre3/warmup/Libre3WarmupClock.kt
+136df19542ccab797b0e11ec1f0c2d435abc325462df6c50593c4cdd63557921  plugins/libre3/src/commonMain/kotlin/app/aaps/plugins/libre3/crypto/Libre3SensorCert.kt
 24677d8279232e0bebcba97dd3079a1ce7327e6197bfa45cf8bd1ce734fd8421  plugins/libre3/src/commonTest/kotlin/app/aaps/plugins/libre3/Libre3HexTest.kt
 3f4cfcd8273af8790ced8e958c1e3ae994b94f7e2f35666bc76f48109fe48bfb  plugins/libre3/src/commonTest/kotlin/app/aaps/plugins/libre3/Libre3LogMaskTest.kt
 c6f7a2e9a8ae6ed8a804f8ffd50d9a0477a8a7575416e537150ca07ba78775c5  plugins/libre3/src/commonTest/kotlin/app/aaps/plugins/libre3/crypto/Libre3SharedCryptoTest.kt
