@@ -62,6 +62,9 @@ MAIN_FILES = [
     ("commonMain", "crypto/Libre3PairingMessages.kt"),
     ("commonMain", "crypto/firstpair/Libre3FirstPairTables.kt"),
     ("commonMain", "crypto/firstpair/Libre3FirstPairConstants.kt"),
+    ("commonMain", "crypto/firstpair/Libre3FirstPairSources.kt"),
+    ("commonMain", "crypto/firstpair/Libre3FirstPairBytes.kt"),
+    ("commonMain", "crypto/firstpair/Libre3FirstPairVm.kt"),
 ]
 
 # Base test files that belong to :protocol (pure JVM). Left out on purpose:
