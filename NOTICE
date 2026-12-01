@@ -31,6 +31,11 @@ submodule at commit a86b92f9e0807b2a6e12a896360833aeef49f5ba:
   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
   SOFTWARE.
 
+Source files under protocol/src/main/kotlin/io/github/muelli/freistil/protocol/
+control/ and backfill/ that carry a "Ported from LibreCRKit@a86b92f" header are
+Kotlin ports of LibreCRKit Swift code (MIT, notice above) and are part of every
+flavour.
+
 Upstream describes this material as derived from Abbott's own library. MIT
 covers the upstream authors' contribution only; no redistribution right for
 Abbott-origin material has been stated by anyone.
