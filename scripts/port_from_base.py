@@ -88,6 +88,9 @@ MAIN_FILES = [
     ("commonMain", "crypto/firstpair/Libre3FirstPairStreamSeeds.kt"),
     ("commonMain", "crypto/firstpair/Libre3FirstPairStreamStart.kt"),
     ("commonMain", "crypto/firstpair/Libre3FirstPairWorkspaces.kt"),
+    # WP7 L3: Phase 5 source (Libre3PhoneCert.kt is adapted by a worker: the scalar comes from the
+    # key-material source, D1)
+    ("commonMain", "crypto/Libre3FirstPairPhase5Source.kt"),
 ]
 
 # Base test files that belong to :protocol (pure JVM). Left out on purpose:
