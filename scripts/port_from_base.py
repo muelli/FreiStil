@@ -91,6 +91,16 @@ MAIN_FILES = [
     # WP7 L3: Phase 5 source (Libre3PhoneCert.kt is adapted by a worker: the scalar comes from the
     # key-material source, D1)
     ("commonMain", "crypto/Libre3FirstPairPhase5Source.kt"),
+    # WP7 L4: sensor identity types and the session (Libre3MacArbiter.kt waits for WP9; the store
+    # interfaces are lines 13-76 of identity/Libre3SensorStore.kt, see identity/Libre3SessionStores.kt)
+    ("commonMain", "identity/Libre3SensorIdentity.kt"),
+    ("commonMain", "session/Libre3BleSession.kt"),
+    ("commonMain", "session/Libre3DisconnectPolicy.kt"),
+    ("commonMain", "session/Libre3GattHandshakeTransport.kt"),
+    ("commonMain", "session/Libre3PairingBlocks.kt"),
+    ("commonMain", "session/Libre3PairingTrace.kt"),
+    ("commonMain", "session/Libre3SessionAuth.kt"),
+    ("commonMain", "session/Libre3SessionStartPolicy.kt"),
 ]
 
 # Base test files that belong to :protocol (pure JVM). Left out on purpose:
