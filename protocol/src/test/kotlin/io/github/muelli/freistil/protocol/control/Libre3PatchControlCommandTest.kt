@@ -26,8 +26,27 @@ class Libre3PatchControlCommandTest {
 
     @Test
     fun theCommandHasNoPublicConstructor() {
-        // Rule 9: no caller can build a command from raw bytes, so no caller can build a shutdown.
-        assertThat(Libre3PatchControlCommand::class.java.constructors).isEmpty()
+        // Rule 9: no caller can build a command from raw bytes. Kotlin adds a synthetic accessor; source cannot call it.
+        assertThat(Libre3PatchControlCommand::class.java.constructors.filterNot { it.isSynthetic }).isEmpty()
+    }
+
+    @Test
+    fun evenTheSyntheticConstructorRefusesTheShutdownCommand() {
+        val shutdown = byteArrayOf(0x05, 0, 0, 0, 0, 0, 0)
+        val constructors = Libre3PatchControlCommand::class.java.declaredConstructors
+        assertThat(constructors).isNotEmpty()
+        for (constructor in constructors) {
+            constructor.isAccessible = true
+            val args = constructor.parameterTypes.map { type ->
+                when (type) {
+                    String::class.java -> "shutdown"
+                    ByteArray::class.java -> shutdown
+                    else -> null
+                }
+            }.toTypedArray()
+            val failure = assertThrows<java.lang.reflect.InvocationTargetException> { constructor.newInstance(*args) }
+            assertThat(failure.cause).isInstanceOf(IllegalArgumentException::class.java)
+        }
     }
 
     @Test
