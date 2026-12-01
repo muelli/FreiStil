@@ -12,5 +12,6 @@ Pasted into every worker brief. Source: PLAN section 5, rule 6 amended on 2026-1
 8. **Two strikes.** After two failed attempts on a package, the lead escalates to a stronger model or the human instead of retrying.
 9. **Never command the sensor on disconnect.** Drop the link only. A shutdown command ends the sensor for good.
 10. **Pin references.** Port only from the mirrors and commits in REFERENCES.md.
+11. **Short comments in Simplified Technical English.** Comment lines do not exceed the code lines they describe. Write comments in ASD-STE100: short sentences (at most 20 words), one topic per sentence, active voice, present tense, simple approved words. Say why, not what; the code says what.
 
-Also: never edit other modules, tests, or vectors; never add dependencies; every new file is covered by REUSE (an SPDX header, or the bulk entry in REUSE.toml); ported files keep their source's notice as well. `reuse lint` must pass.
+Also: use only file and shell tools; never call session, agent or scheduling tools. Never edit other modules, tests, or vectors; never add dependencies; every new file is covered by REUSE (an SPDX header, or the bulk entry in REUSE.toml); ported files keep their source's notice as well. `reuse lint` must pass.
