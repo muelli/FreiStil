@@ -106,7 +106,7 @@ MAIN_FILES = [
 
 # Base test files that belong to :protocol (pure JVM). Left out on purpose:
 #   androidHostTest Libre3CgmDriversStagingTest.kt   AndroidAPS driver registry, not ported
-#   androidHostTest reconnect/*, session/Libre3MacArbiterTest.kt   :transport (WP9)
+#   androidHostTest reconnect/Libre3ReconnectPolicySlotTest.kt   AndroidAPS two-slot feature
 FILES = [
     ("commonTest", "Libre3HexTest.kt"),
     ("commonTest", "Libre3LogMaskTest.kt"),
@@ -148,6 +148,9 @@ FILES = [
     ("androidHostTest", "session/Libre3SessionAuthTest.kt"),
     ("androidHostTest", "session/Libre3SessionStartPolicyTest.kt"),
     ("androidHostTest", "warmup/Libre3WarmupClockTest.kt"),
+    ("androidHostTest", "reconnect/Libre3ReconnectPolicyTest.kt"),
+    ("androidHostTest", "reconnect/Libre3ScanBudgetTest.kt"),
+    ("androidHostTest", "session/Libre3MacArbiterTest.kt"),
 ]
 
 
