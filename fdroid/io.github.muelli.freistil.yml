@@ -4,7 +4,7 @@
 #
 # For submission, copy to metadata/io.github.muelli.freistil.yml in a fork of
 # https://gitlab.com/fdroid/fdroiddata and strip these comments (WP15).
-# AllowedAPKSigningKeys is filled in after the bootstrap-signing workflow has run.
+# AllowedAPKSigningKeys is the SHA-256 of signing/app-cert.pem.
 
 Categories:
   - Sports & Health
@@ -19,6 +19,7 @@ AutoName: FreiStil
 RepoType: git
 Repo: https://github.com/muelli/FreiStil.git
 Binaries: https://github.com/muelli/FreiStil/releases/download/v%c/freistil-%c.apk
+AllowedAPKSigningKeys: ceedc88b0fbb75e533a14d9c9d10084eed4cc04bde75eb649cd409ad079191c3
 
 Builds:
   - versionName: '1'
