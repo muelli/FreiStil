@@ -13,6 +13,13 @@ kotlin {
     }
 }
 
+// Tests read the key material from the classpath folder /keymaterial, as the app reads its assets.
+// The material comes from the keymaterial/ submodule after the hash check; it is never committed.
+if (rootProject.file("keymaterial/Sources/LibreCRKit/Pairing/PhoneCert.swift").exists()) {
+    val prepareTestKeyMaterial = registerPrepareKeyMaterial("prepareTestKeyMaterial")
+    sourceSets["test"].resources.srcDir(prepareTestKeyMaterial.flatMap { it.outputDir })
+}
+
 dependencies {
     testImplementation(kotlin("test"))  // the base's commonTest files use kotlin.test
     testImplementation(libs.junit.jupiter)

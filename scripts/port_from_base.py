@@ -53,6 +53,15 @@ MAIN_FILES = [
     # WP6: sensor certificate parse and verify (Libre3Ec.kt and Libre3RandomSource.kt are adapted
     # by a worker; the P-256 scalar multiply and the ephemeral keys belong to WP7)
     ("commonMain", "crypto/Libre3SensorCert.kt"),
+    # WP7 L1: runtime tables, LibAES, Phase 5 key schedule, pairing messages, first-pair tables and
+    # constants (the table reader itself, Libre3TableSource.kt, is adapted by a worker)
+    ("commonMain", "crypto/Libre3RuntimeTables.kt"),
+    ("commonMain", "crypto/Libre3LibAes.kt"),
+    ("commonMain", "crypto/Libre3LibAesTables.kt"),
+    ("commonMain", "crypto/Libre3Phase5KeySchedule.kt"),
+    ("commonMain", "crypto/Libre3PairingMessages.kt"),
+    ("commonMain", "crypto/firstpair/Libre3FirstPairTables.kt"),
+    ("commonMain", "crypto/firstpair/Libre3FirstPairConstants.kt"),
 ]
 
 # Base test files that belong to :protocol (pure JVM). Left out on purpose:
