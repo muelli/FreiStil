@@ -70,6 +70,7 @@ import io.github.muelli.freistil.ui.Libre3GraphPoint
 import io.github.muelli.freistil.ui.Libre3GraphSpan
 import io.github.muelli.freistil.ui.Libre3GraphWindow
 import io.github.muelli.freistil.ui.Libre3HomeUi
+import io.github.muelli.freistil.ui.Libre3TrendGlyph
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -203,7 +204,7 @@ private fun ValueBlock(ui: Libre3HomeUi) {
 
 @Composable
 private fun TrendGlyph(trend: Libre3Trend) {
-    val (glyph, nameRes) = trendGlyph(trend) ?: return
+    val (glyph, nameRes) = Libre3TrendGlyph.of(trend) ?: return
     val name = stringResource(nameRes)
     Text(
         glyph,
@@ -524,11 +525,3 @@ private fun threeHourMarks(fromMs: Long, toMs: Long): List<Long> {
     return marks
 }
 
-private fun trendGlyph(trend: Libre3Trend): Pair<String, Int>? = when (trend) {
-    Libre3Trend.FALLING_QUICKLY -> "↓" to R.string.trend_falling_quickly
-    Libre3Trend.FALLING -> "↘" to R.string.trend_falling
-    Libre3Trend.STABLE -> "→" to R.string.trend_stable
-    Libre3Trend.RISING -> "↗" to R.string.trend_rising
-    Libre3Trend.RISING_QUICKLY -> "↑" to R.string.trend_rising_quickly
-    Libre3Trend.NOT_DETERMINED, Libre3Trend.UNKNOWN -> null
-}

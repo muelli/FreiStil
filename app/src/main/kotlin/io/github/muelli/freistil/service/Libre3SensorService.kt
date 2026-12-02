@@ -17,6 +17,7 @@ import io.github.muelli.freistil.protocol.Libre3CgmDriver
 import io.github.muelli.freistil.protocol.Libre3GlucoseSample
 import io.github.muelli.freistil.protocol.Libre3GlucoseWatcher
 import io.github.muelli.freistil.protocol.Libre3WarmupState
+import io.github.muelli.freistil.widget.Libre3WidgetUpdater
 
 /**
  * Keeps the sensor link alive while the app is closed.
@@ -30,6 +31,7 @@ class Libre3SensorService : Service() {
     private val watcher = object : Libre3GlucoseWatcher {
         override fun onWarmup(state: Libre3WarmupState) {
             Libre3LiveState.warmup.value = state
+            Libre3WidgetUpdater.requestUpdate(applicationContext)
             notificationManager().notify(NOTIFICATION_ID, notification(getString(textFor(state.phase))))
         }
 
@@ -51,6 +53,7 @@ class Libre3SensorService : Service() {
         if (intent?.action == ACTION_STOP) {
             driver?.shutdown()
             Libre3LiveState.warmup.value = Libre3WarmupState(Libre3WarmupState.Phase.IDLE)
+            Libre3WidgetUpdater.requestUpdate(applicationContext)
             driver = null
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
@@ -79,6 +82,7 @@ class Libre3SensorService : Service() {
     override fun onDestroy() {
         driver?.shutdown()
         Libre3LiveState.warmup.value = Libre3WarmupState(Libre3WarmupState.Phase.IDLE)
+        Libre3WidgetUpdater.requestUpdate(applicationContext)
         driver = null
         super.onDestroy()
     }

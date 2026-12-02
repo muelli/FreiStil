@@ -6,6 +6,8 @@ import io.github.muelli.freistil.protocol.Libre3CgmDriver
 import io.github.muelli.freistil.protocol.Libre3CgmDriverReal
 import io.github.muelli.freistil.protocol.session.Libre3PairingBlocks
 import io.github.muelli.freistil.store.Libre3StoreFactory
+import io.github.muelli.freistil.widget.Libre3WidgetUpdater
+import io.github.muelli.freistil.widget.Libre3WidgetWatcher
 
 /** What the service needs. Tests give a fake. */
 interface Libre3ServiceGraph {
@@ -35,6 +37,8 @@ object Libre3AppGraph : Libre3ServiceGraph {
         )
         driver.attach(Libre3AndroidPlatform(appContext))
         driver.addDataWatcher(Libre3StoreFactory.readingsDataWatcher(appContext))
+        // The store must save the reading first. The widget then reads it from the store.
+        driver.addDataWatcher(Libre3WidgetWatcher { Libre3WidgetUpdater.requestUpdate(appContext) })
         return driver
     }
 }

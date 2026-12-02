@@ -2,4 +2,6 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <resources>
     <color name="ic_launcher_background">#FF1B5E20</color>
+    <color name="widget_background">#FFF2F2F2</color>
+    <color name="widget_text">#FF1C1B1F</color>
 </resources>

@@ -52,6 +52,7 @@ import io.github.muelli.freistil.ui.Libre3GraphSpan
 import io.github.muelli.freistil.ui.Libre3GraphWindow
 import io.github.muelli.freistil.ui.Libre3HomeModel
 import io.github.muelli.freistil.ui.Libre3HomeUi
+import io.github.muelli.freistil.widget.Libre3WidgetUpdater
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -355,6 +356,8 @@ class MainActivity : ComponentActivity() {
                     logLevel = logLevel,
                     onUnit = {
                         settings.unit = it
+                        // The widget shows the unit too. Redraw it after the new unit is saved.
+                        Libre3WidgetUpdater.requestUpdate(this)
                         unit = it
                     },
                     onLogLevel = {

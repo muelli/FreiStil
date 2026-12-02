@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<resources>
+    <color name="widget_background">#FF2B2B2F</color>
+    <color name="widget_text">#FFE6E1E5</color>
+</resources>
