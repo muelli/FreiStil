@@ -134,6 +134,8 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
+    // D57: optional Health Connect mirror.
+    implementation(libs.androidx.health.connect)
 
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
