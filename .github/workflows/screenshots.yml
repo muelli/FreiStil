@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Records the store screenshots (Roborazzi on Robolectric, no emulator) into
-# fastlane/metadata/android/en-US/images/phoneScreenshots and commits them back when they changed.
+# fastlane/metadata/android/en-US/images (phone and ten-inch) and commits them back when they changed.
 # Used instead of the fdroid-app skill's emulator script: the app has no sensor in CI, and
 # rendering composables with fixed state needs no demo backend.
 name: Screenshots
@@ -45,7 +45,7 @@ jobs:
 
       - name: Commit changed screenshots
         run: |
-          git add fastlane/metadata/android/en-US/images/phoneScreenshots
+          git add fastlane/metadata/android/en-US/images/phoneScreenshots fastlane/metadata/android/en-US/images/tenInchScreenshots
           if git diff --cached --quiet; then echo "screenshots unchanged"; exit 0; fi
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
             commit -m "Update store screenshots"

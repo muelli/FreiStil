@@ -12,4 +12,18 @@
     <string name="sensor_state_warming">Sensor warming up</string>
     <string name="sensor_state_ready">Receiving data</string>
     <string name="sensor_state_failed">Connection failed</string>
+    <string name="home_scan_sensor">Scan sensor</string>
+    <string name="home_settings">Settings</string>
+    <string name="home_no_value">No current value</string>
+    <string name="reading_age_now">Now</string>
+    <string name="reading_age_minutes">%1$d min ago</string>
+    <string name="reading_age_hours">%1$d h ago</string>
+    <string name="reading_none">No reading yet</string>
+    <string name="warmup_remaining">%1$d min left</string>
+    <string name="trend_falling_quickly">Falling quickly</string>
+    <string name="trend_falling">Falling</string>
+    <string name="trend_stable">Stable</string>
+    <string name="trend_rising">Rising</string>
+    <string name="trend_rising_quickly">Rising quickly</string>
+    <string name="graph_description">Glucose over the last 12 hours</string>
 </resources>
