@@ -29,6 +29,7 @@ class Libre3SensorService : Service() {
 
     private val watcher = object : Libre3GlucoseWatcher {
         override fun onWarmup(state: Libre3WarmupState) {
+            Libre3LiveState.warmup.value = state
             notificationManager().notify(NOTIFICATION_ID, notification(getString(textFor(state.phase))))
         }
 
@@ -49,6 +50,7 @@ class Libre3SensorService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
             driver?.shutdown()
+            Libre3LiveState.warmup.value = Libre3WarmupState(Libre3WarmupState.Phase.IDLE)
             driver = null
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
@@ -76,6 +78,7 @@ class Libre3SensorService : Service() {
 
     override fun onDestroy() {
         driver?.shutdown()
+        Libre3LiveState.warmup.value = Libre3WarmupState(Libre3WarmupState.Phase.IDLE)
         driver = null
         super.onDestroy()
     }
