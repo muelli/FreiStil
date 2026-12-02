@@ -4,6 +4,10 @@ package io.github.muelli.freistil
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.view.KeyEvent
+import android.view.KeyboardShortcutGroup
+import android.view.KeyboardShortcutInfo
+import android.view.Menu
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -14,6 +18,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -78,6 +83,9 @@ private const val REFRESH_MS = 15_000L
 
 private enum class Screen { HOME, SCAN, SETTINGS, IMPORT }
 
+// A keyboard shortcut that changes the screen or refreshes the home screen.
+private enum class Libre3Shortcut { SETTINGS, SCAN, REFRESH }
+
 // The system picker shows these types. Some file managers label a ZIP as one of them.
 private val ZIP_TYPES = arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")
 
@@ -91,6 +99,9 @@ class MainActivity : ComponentActivity() {
 
     private var scanFlow = newScanFlow()
     private var scanState by mutableStateOf<Libre3ScanState>(Libre3ScanState.Waiting)
+
+    // Set by a keyboard shortcut. MainContent handles it and clears it.
+    private var pendingShortcut by mutableStateOf<Libre3Shortcut?>(null)
 
     private val importFlow by lazy {
         Libre3ImportFlow(
@@ -191,6 +202,59 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
+    // The system shows these with Meta+/. They match the keys in dispatchKeyEvent.
+    override fun onProvideKeyboardShortcuts(data: MutableList<KeyboardShortcutGroup>, menu: Menu?, deviceId: Int) {
+        super.onProvideKeyboardShortcuts(data, menu, deviceId)
+        val group = KeyboardShortcutGroup(getString(R.string.shortcut_group))
+        group.addItem(KeyboardShortcutInfo(getString(R.string.export_readings), KeyEvent.KEYCODE_E, KeyEvent.META_CTRL_ON))
+        group.addItem(KeyboardShortcutInfo(getString(R.string.export_log), KeyEvent.KEYCODE_L, KeyEvent.META_CTRL_ON))
+        group.addItem(KeyboardShortcutInfo(getString(R.string.home_settings), KeyEvent.KEYCODE_COMMA, KeyEvent.META_CTRL_ON))
+        group.addItem(KeyboardShortcutInfo(getString(R.string.home_scan_sensor), KeyEvent.KEYCODE_N, KeyEvent.META_CTRL_ON))
+        group.addItem(KeyboardShortcutInfo(getString(R.string.shortcut_refresh), KeyEvent.KEYCODE_F5, 0))
+        data.add(group)
+    }
+
+    // Android calls these when no view uses the key. Compose fields keep their own keys.
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        if (!isShortcut(event)) return super.onKeyDown(keyCode, event)
+        // A held key sends repeats. Only the first press runs the action.
+        if (event.repeatCount == 0) runShortcut(keyCode)
+        return true
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean =
+        isShortcut(event) || super.onKeyUp(keyCode, event)
+
+    // Ctrl keys must not come with Alt, Shift or Meta. F5 must come alone.
+    private fun isShortcut(event: KeyEvent): Boolean {
+        val ctrlOnly = event.isCtrlPressed && !event.isAltPressed && !event.isShiftPressed && !event.isMetaPressed
+        return when (event.keyCode) {
+            KeyEvent.KEYCODE_E, KeyEvent.KEYCODE_L, KeyEvent.KEYCODE_COMMA, KeyEvent.KEYCODE_N -> ctrlOnly
+            KeyEvent.KEYCODE_F5 -> event.hasNoModifiers()
+            else -> false
+        }
+    }
+
+    private fun runShortcut(keyCode: Int) {
+        when (keyCode) {
+            KeyEvent.KEYCODE_E -> exportReadings()
+            KeyEvent.KEYCODE_L -> exportLog()
+            KeyEvent.KEYCODE_COMMA -> pendingShortcut = Libre3Shortcut.SETTINGS
+            KeyEvent.KEYCODE_N -> pendingShortcut = Libre3Shortcut.SCAN
+            KeyEvent.KEYCODE_F5 -> pendingShortcut = Libre3Shortcut.REFRESH
+        }
+    }
+
+    // Shared by the settings button and the Ctrl+E shortcut.
+    private fun exportReadings() {
+        csvPicker.launch(Libre3CsvExport.fileName(System.currentTimeMillis(), TimeZone.getDefault()))
+    }
+
+    // Shared by the settings button and the Ctrl+L shortcut.
+    private fun exportLog() {
+        logPicker.launch(Libre3LogExport.fileName(System.currentTimeMillis(), TimeZone.getDefault()))
+    }
+
     @Composable
     private fun MainContent() {
         var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
@@ -209,10 +273,29 @@ class MainActivity : ComponentActivity() {
         // The chosen graph window. It survives a rotation (D48).
         var span by rememberSaveable { mutableStateOf(Libre3GraphSpan.H12) }
         var endMs by rememberSaveable { mutableStateOf<Long?>(null) }
+        // Counts the F5 presses. Each press reads the store again.
+        var refreshTick by remember { mutableIntStateOf(0) }
+
+        // Shortcuts work on every screen. Each one runs once, then clears.
+        LaunchedEffect(pendingShortcut) {
+            val shortcut = pendingShortcut ?: return@LaunchedEffect
+            when (shortcut) {
+                Libre3Shortcut.SETTINGS -> {
+                    if (screen == Screen.SCAN) leaveScan()
+                    screen = Screen.SETTINGS
+                }
+                Libre3Shortcut.SCAN -> if (screen != Screen.SCAN) {
+                    openScan()
+                    screen = Screen.SCAN
+                }
+                Libre3Shortcut.REFRESH -> refreshTick++
+            }
+            pendingShortcut = null
+        }
 
         // The store is read only while the home screen is shown.
         if (screen == Screen.HOME) {
-            LaunchedEffect(warmup, unit, span, endMs) {
+            LaunchedEffect(warmup, unit, span, endMs, refreshTick) {
                 while (true) {
                     val window = Libre3GraphWindow(span, endMs)
                     ui = withContext(Dispatchers.IO) { homeModel.current(System.currentTimeMillis(), window) }
@@ -285,12 +368,8 @@ class MainActivity : ComponentActivity() {
                         importFrom = Screen.SETTINGS
                         openImport()
                     }) else null,
-                    onExportReadings = {
-                        csvPicker.launch(Libre3CsvExport.fileName(System.currentTimeMillis(), TimeZone.getDefault()))
-                    },
-                    onExportLog = {
-                        logPicker.launch(Libre3LogExport.fileName(System.currentTimeMillis(), TimeZone.getDefault()))
-                    },
+                    onExportReadings = { exportReadings() },
+                    onExportLog = { exportLog() },
                 )
             }
         }
