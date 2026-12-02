@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Written by the lead before the implementation (WP12d1, rule 3). Read-only for the implementing worker.
+// Written by the lead before the implementation (WP12d1 and WP12h, rule 3). Read-only for the implementing worker.
 // The home model reads the store, the live sensor phase and the settings, and gives them to the mapper.
 package io.github.muelli.freistil.ui
 
@@ -19,12 +19,14 @@ class Libre3HomeModelTest {
     }
 
     private class FakeReader(val rows: List<Libre3DisplayReading>) : Libre3ReadingsReader {
-        val sinceAsked = mutableListOf<Long>()
+        val betweenAsked = mutableListOf<Pair<Long, Long>>()
         override fun newest() = rows.maxByOrNull { it.timestampMs }
-        override fun since(fromMs: Long): List<Libre3DisplayReading> {
-            sinceAsked.add(fromMs)
-            return rows.filter { it.timestampMs >= fromMs }.sortedBy { it.timestampMs }
+        override fun since(fromMs: Long): List<Libre3DisplayReading> = error("the model uses between()")
+        override fun between(fromMs: Long, toMs: Long): List<Libre3DisplayReading> {
+            betweenAsked.add(fromMs to toMs)
+            return rows.filter { it.timestampMs in fromMs..toMs }.sortedBy { it.timestampMs }
         }
+        override fun oldestTimestampMs() = rows.minOfOrNull { it.timestampMs }
     }
 
     private val rows = listOf(
@@ -43,8 +45,8 @@ class Libre3HomeModelTest {
             locale = { Locale.US },
         )
         val expected = Libre3HomeStateMapper.map(
-            true, Libre3WarmupState(Phase.READY), rows[0], reader.since(NOW - Libre3HomeStateMapper.GRAPH_SPAN_MS),
-            NOW, Libre3GlucoseUnit.MGDL, Locale.US,
+            true, Libre3WarmupState(Phase.READY), rows[0], reader.between(NOW - Libre3HomeStateMapper.GRAPH_SPAN_MS, NOW),
+            NOW, Libre3GlucoseUnit.MGDL, Locale.US, Libre3GraphWindow.LIVE_12H, NOW - 7 * MINUTE,
         )
         assertThat(model.current(NOW)).isEqualTo(expected)
         assertThat(model.current(NOW).value).isEqualTo("123")
@@ -55,7 +57,7 @@ class Libre3HomeModelTest {
         val reader = FakeReader(rows)
         val model = Libre3HomeModel(reader, { true }, { Libre3WarmupState(Phase.READY) }, { Libre3GlucoseUnit.MGDL }, { Locale.US })
         model.current(NOW)
-        assertThat(reader.sinceAsked).containsExactly(NOW - Libre3HomeStateMapper.GRAPH_SPAN_MS)
+        assertThat(reader.betweenAsked).containsExactly((NOW - Libre3HomeStateMapper.GRAPH_SPAN_MS) to NOW)
     }
 
     @Test
@@ -76,6 +78,17 @@ class Libre3HomeModelTest {
         val model = Libre3HomeModel(reader, { false }, { Libre3WarmupState(Phase.IDLE) }, { Libre3GlucoseUnit.MGDL }, { Locale.US })
         val ui = model.current(NOW)
         assertThat(ui.hasSensor).isFalse()
-        assertThat(reader.sinceAsked).isEmpty()
+        assertThat(reader.betweenAsked).isEmpty()
+    }
+
+    @Test
+    fun aScrolledWindowIsReadForItsOwnRange() {
+        val reader = FakeReader(rows)
+        val model = Libre3HomeModel(reader, { true }, { Libre3WarmupState(Phase.READY) }, { Libre3GlucoseUnit.MGDL }, { Locale.US })
+        val end = NOW - 60 * MINUTE
+        val ui = model.current(NOW, Libre3GraphWindow(Libre3GraphSpan.H3, end))
+        assertThat(reader.betweenAsked).containsExactly((end - 3 * 60 * MINUTE) to end)
+        assertThat(ui.graphLive).isFalse()
+        assertThat(ui.oldestMs).isEqualTo(NOW - 7 * MINUTE)
     }
 }

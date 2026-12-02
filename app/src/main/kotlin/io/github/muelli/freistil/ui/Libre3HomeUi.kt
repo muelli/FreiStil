@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Contract written by the lead (WP12b). The implementing workers do not change this file.
+// Contract written by the lead (WP12b, WP12h). The implementing workers do not change this file.
 package io.github.muelli.freistil.ui
 
 import io.github.muelli.freistil.protocol.Libre3WarmupState
@@ -7,6 +7,26 @@ import io.github.muelli.freistil.protocol.parse.Libre3Trend
 
 /** The unit the user selects for glucose values. */
 enum class Libre3GlucoseUnit { MGDL, MMOL }
+
+/** The width of the graph window the user can choose (D48). */
+enum class Libre3GraphSpan(val ms: Long) {
+    H3(3 * HOUR_MS),
+    H6(6 * HOUR_MS),
+    H12(12 * HOUR_MS),
+    H24(24 * HOUR_MS),
+}
+
+private const val HOUR_MS = 3_600_000L
+
+/**
+ * The time range the graph shows. [endMs] null means "live": the window ends now and follows
+ * new readings. A set [endMs] stays where the user put it (D48).
+ */
+data class Libre3GraphWindow(val span: Libre3GraphSpan, val endMs: Long?) {
+    companion object {
+        val LIVE_12H = Libre3GraphWindow(Libre3GraphSpan.H12, null)
+    }
+}
 
 /** One point of the graph, always in mg/dL. */
 data class Libre3GraphPoint(val timestampMs: Long, val glucoseMgdl: Int)
@@ -32,4 +52,9 @@ data class Libre3HomeUi(
     val graph: List<Libre3GraphPoint>,
     val graphFromMs: Long,
     val graphToMs: Long,
+    val graphSpan: Libre3GraphSpan = Libre3GraphSpan.H12,
+    /** True when the window ends now and follows new readings. */
+    val graphLive: Boolean = true,
+    /** The time of the oldest stored reading, or null. The graph cannot scroll back past it. */
+    val oldestMs: Long? = null,
 )

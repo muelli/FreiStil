@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Written by the lead before the implementation (WP12b, rule 3). Read-only for the implementing worker.
+// Written by the lead before the implementation (WP12b and WP12h, rule 3). Read-only for the implementing worker.
 // Rules: the number is hidden 6 minutes after the newest reading (PLAN WP12) and during warm-up;
 // mg/dL with no decimals, mmol/L with one decimal; factor 18.01559 from
 // AndroidAPS-pr5446@1d4cb5d:core/data/src/commonMain/kotlin/app/aaps/core/data/configuration/Constants.kt:10-11.
@@ -188,5 +188,59 @@ class Libre3HomeStateMapperTest {
     fun theUnitLabelIsFixed() {
         assertThat(Libre3GlucoseFormat.label(Libre3GlucoseUnit.MGDL)).isEqualTo("mg/dL")
         assertThat(Libre3GlucoseFormat.label(Libre3GlucoseUnit.MMOL)).isEqualTo("mmol/L")
+    }
+
+    @Test
+    fun aLiveWindowEndsNow() {
+        val ui = Libre3HomeStateMapper.map(
+            true, ready, reading(MINUTE), listOf(reading(MINUTE)), NOW, Libre3GlucoseUnit.MGDL, Locale.US,
+            Libre3GraphWindow(Libre3GraphSpan.H3, null), oldestMs = NOW - 5 * 60 * MINUTE,
+        )
+        assertThat(ui.graphToMs).isEqualTo(NOW)
+        assertThat(ui.graphFromMs).isEqualTo(NOW - 3 * 60 * MINUTE)
+        assertThat(ui.graphLive).isTrue()
+        assertThat(ui.graphSpan).isEqualTo(Libre3GraphSpan.H3)
+        assertThat(ui.oldestMs).isEqualTo(NOW - 5 * 60 * MINUTE)
+    }
+
+    @Test
+    fun aScrolledWindowShowsItsOwnRangeAndKeepsTheCurrentValue() {
+        val end = NOW - 10 * 60 * MINUTE
+        val history = listOf(
+            reading(17 * 60 * MINUTE, mgdl = 90),
+            reading(14 * 60 * MINUTE, mgdl = 100),
+            reading(11 * 60 * MINUTE, mgdl = 110),
+            reading(9 * 60 * MINUTE, mgdl = 120),
+        )
+        val ui = Libre3HomeStateMapper.map(
+            true, ready, reading(MINUTE, mgdl = 150), history, NOW, Libre3GlucoseUnit.MGDL, Locale.US,
+            Libre3GraphWindow(Libre3GraphSpan.H6, end),
+        )
+        assertThat(ui.graphToMs).isEqualTo(end)
+        assertThat(ui.graphFromMs).isEqualTo(end - 6 * 60 * MINUTE)
+        assertThat(ui.graph.map { it.glucoseMgdl }).containsExactly(100, 110).inOrder()
+        assertThat(ui.graphLive).isFalse()
+        assertThat(ui.value).isEqualTo("150")
+    }
+
+    @Test
+    fun aWindowEndInTheFutureEndsNow() {
+        val ui = Libre3HomeStateMapper.map(
+            true, ready, null, emptyList(), NOW, Libre3GlucoseUnit.MGDL, Locale.US,
+            Libre3GraphWindow(Libre3GraphSpan.H12, NOW + 60 * MINUTE),
+        )
+        assertThat(ui.graphToMs).isEqualTo(NOW)
+    }
+
+    @Test
+    fun theDefaultWindowIsLiveTwelveHours() {
+        val ui = map(reading(MINUTE))
+        assertThat(ui.graphSpan).isEqualTo(Libre3GraphSpan.H12)
+        assertThat(ui.graphLive).isTrue()
+    }
+
+    @Test
+    fun theSpansAreTheAgreedOnes() {
+        assertThat(Libre3GraphSpan.entries.map { it.ms / (60 * MINUTE) }).containsExactly(3L, 6L, 12L, 24L).inOrder()
     }
 }

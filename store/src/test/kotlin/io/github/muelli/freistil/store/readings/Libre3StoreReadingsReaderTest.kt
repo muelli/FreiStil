@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Written by the lead before the implementation (WP12a, rule 3). Read-only for the implementing worker.
+// Written by the lead before the implementation (WP12a and WP12h, rule 3). Read-only for the implementing worker.
 // The screen reads only usable rows with a glucose value; warm-up rows and rows without a value stay hidden.
 package io.github.muelli.freistil.store.readings
 
@@ -84,6 +84,30 @@ class Libre3StoreReadingsReaderTest {
     fun readingsOfAnEarlierSensorAreShownToo() {
         store(row(100, 6_000_000L, mgdl = 110, serial = "OLD0000001"), row(5, 9_000_000L, mgdl = 140))
         assertThat(reader.since(0L).map { it.glucoseMgdl }).containsExactly(110, 140).inOrder()
+    }
+
+    @Test
+    fun betweenGivesTheReadingsOfTheRangeWithBothEndsIncluded() {
+        store(
+            row(99, 5_940_000L, mgdl = 100),
+            row(100, 6_000_000L, mgdl = 110),
+            row(101, 6_060_000L, mgdl = 120),
+            row(102, 6_120_000L, mgdl = 130),
+        )
+        assertThat(reader.between(6_000_000L, 6_060_000L).map { it.glucoseMgdl }).containsExactly(110, 120).inOrder()
+    }
+
+    @Test
+    fun betweenSkipsRowsThatAreNotShown() {
+        store(row(100, 6_000_000L, mgdl = null), row(101, 6_060_000L, usable = false), row(102, 6_120_000L, mgdl = 130))
+        assertThat(reader.between(0L, Long.MAX_VALUE).map { it.glucoseMgdl }).containsExactly(130)
+    }
+
+    @Test
+    fun theOldestTimeIsThatOfTheOldestShownReading() {
+        assertThat(reader.oldestTimestampMs()).isNull()
+        store(row(99, 5_940_000L, usable = false), row(100, 6_000_000L), row(101, 6_060_000L))
+        assertThat(reader.oldestTimestampMs()).isEqualTo(6_000_000L)
     }
 
     @Test
