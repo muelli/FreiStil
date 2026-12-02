@@ -1,38 +1,308 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.muelli.freistil
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.muelli.freistil.protocol.Libre3WarmupState.Phase
+import io.github.muelli.freistil.protocol.parse.Libre3Trend
+import io.github.muelli.freistil.service.Libre3SensorService
+import io.github.muelli.freistil.ui.Libre3GlucoseFormat
+import io.github.muelli.freistil.ui.Libre3GlucoseUnit
+import io.github.muelli.freistil.ui.Libre3HomeUi
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+import kotlin.math.roundToInt
 
-/** Placeholder until WP12 builds the real screen. */
+private const val HOUR_MS = 3_600_000L
+private const val Y_MIN_MGDL = 40.0
+private const val Y_FLOOR_MGDL = 300.0
+
+/** Draws the home screen. The state is computed before this call. */
 @Composable
-fun HomeScreen() {
-    MaterialTheme {
-        Surface(modifier = Modifier.fillMaxSize()) {
+fun HomeScreen(
+    ui: Libre3HomeUi,
+    modifier: Modifier = Modifier,
+    onScan: () -> Unit = {},
+    onSettings: () -> Unit = {},
+) {
+    Surface(modifier = modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+            TopRow(onSettings)
+            Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                if (ui.hasSensor) {
+                    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                        if (maxWidth >= 600.dp) {
+                            WideLayout(ui, onScan)
+                        } else {
+                            NarrowLayout(ui, onScan)
+                        }
+                    }
+                } else {
+                    NoSensorLayout(onScan)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TopRow(onSettings: () -> Unit) {
+    val settings = stringResource(R.string.home_settings)
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            stringResource(R.string.app_name),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.weight(1f),
+        )
+        IconButton(onClick = onSettings, modifier = Modifier.semantics { contentDescription = settings }) {
+            Text("⚙", style = MaterialTheme.typography.titleLarge)
+        }
+    }
+}
+
+@Composable
+private fun NoSensorLayout(onScan: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(stringResource(R.string.no_sensor), style = MaterialTheme.typography.titleMedium)
+        Spacer(modifier = Modifier.height(16.dp))
+        Button(onClick = onScan) { Text(stringResource(R.string.home_scan_sensor)) }
+        Spacer(modifier = Modifier.height(16.dp))
+        SafetyNotice()
+    }
+}
+
+/** Wide window: value and status on the left, graph on the right. */
+@Composable
+private fun WideLayout(ui: Libre3HomeUi, onScan: () -> Unit) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
             Column(
-                modifier = Modifier.fillMaxSize().padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displaySmall)
-                Text(stringResource(R.string.no_sensor), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    stringResource(R.string.safety_notice),
-                    style = MaterialTheme.typography.bodySmall,
-                    textAlign = TextAlign.Center,
+                ValueBlock(ui)
+                StatusBlock(ui)
+            }
+            GlucoseGraph(ui, Modifier.weight(2f).fillMaxHeight())
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        ScanButton(onScan)
+        Spacer(modifier = Modifier.height(8.dp))
+        SafetyNotice()
+    }
+}
+
+/** Narrow window: one scrolling column. */
+@Composable
+private fun NarrowLayout(ui: Libre3HomeUi, onScan: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        ValueBlock(ui)
+        StatusBlock(ui)
+        GlucoseGraph(ui, Modifier.fillMaxWidth().height(240.dp))
+        ScanButton(onScan)
+        SafetyNotice()
+    }
+}
+
+@Composable
+private fun ValueBlock(ui: Libre3HomeUi) {
+    val value = ui.value
+    if (value != null) {
+        Row(
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                value,
+                style = MaterialTheme.typography.displayLarge.copy(fontSize = 96.sp, lineHeight = 104.sp),
+            )
+            Text(Libre3GlucoseFormat.label(ui.unit), style = MaterialTheme.typography.titleMedium)
+            ui.trend?.let { TrendGlyph(it) }
+        }
+    } else {
+        Text(
+            stringResource(R.string.home_no_value),
+            style = MaterialTheme.typography.headlineMedium,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun TrendGlyph(trend: Libre3Trend) {
+    val (glyph, nameRes) = trendGlyph(trend) ?: return
+    val name = stringResource(nameRes)
+    Text(
+        glyph,
+        style = MaterialTheme.typography.headlineLarge,
+        modifier = Modifier.semantics { contentDescription = name },
+    )
+}
+
+@Composable
+private fun StatusBlock(ui: Libre3HomeUi) {
+    val stateColor = if (ui.phase == Phase.FAILED) {
+        MaterialTheme.colorScheme.error
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(ageText(ui.ageMinutes), style = MaterialTheme.typography.bodyLarge)
+        Text(
+            stringResource(Libre3SensorService.textFor(ui.phase)),
+            style = MaterialTheme.typography.titleMedium,
+            color = stateColor,
+        )
+        ui.warmupRemainingMinutes?.let {
+            Text(stringResource(R.string.warmup_remaining, it), style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+}
+
+@Composable
+private fun ageText(minutes: Int?): String = when {
+    minutes == null -> stringResource(R.string.reading_none)
+    minutes == 0 -> stringResource(R.string.reading_age_now)
+    minutes in 1..119 -> stringResource(R.string.reading_age_minutes, minutes)
+    else -> stringResource(R.string.reading_age_hours, minutes / 60)
+}
+
+@Composable
+private fun ScanButton(onScan: () -> Unit) {
+    OutlinedButton(onClick = onScan) { Text(stringResource(R.string.home_scan_sensor)) }
+}
+
+@Composable
+private fun SafetyNotice() {
+    Text(
+        stringResource(R.string.safety_notice),
+        style = MaterialTheme.typography.bodySmall,
+        textAlign = TextAlign.Center,
+    )
+}
+
+/** Glucose graph. The axis, grid and labels are drawn on a Canvas. */
+@Composable
+private fun GlucoseGraph(ui: Libre3HomeUi, modifier: Modifier) {
+    val measurer = rememberTextMeasurer()
+    val labelStyle = MaterialTheme.typography.labelSmall.copy(
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    val gridColor = MaterialTheme.colorScheme.outlineVariant
+    val dotColor = MaterialTheme.colorScheme.primary
+    val description = stringResource(R.string.graph_description)
+    Canvas(modifier.semantics { contentDescription = description }) {
+        val left = 44.dp.toPx()
+        val right = size.width - 16.dp.toPx()
+        val top = 8.dp.toPx()
+        val bottom = size.height - 24.dp.toPx()
+        val yMax = maxOf(Y_FLOOR_MGDL, (ui.graph.maxOfOrNull { it.glucoseMgdl } ?: 0) + 20.0)
+        val span = (ui.graphToMs - ui.graphFromMs).coerceAtLeast(1L).toFloat()
+        fun x(ms: Long): Float = left + (ms - ui.graphFromMs) / span * (right - left)
+        fun y(mgdl: Double): Float =
+            top + ((yMax - mgdl) / (yMax - Y_MIN_MGDL)).toFloat() * (bottom - top)
+
+        val gridMgdl = if (ui.unit == Libre3GlucoseUnit.MGDL) {
+            listOf(100.0, 200.0, 300.0)
+        } else {
+            listOf(5.0, 10.0, 15.0).map { it * Libre3GlucoseFormat.MMOLL_TO_MGDL }
+        }
+        gridMgdl.filter { it <= yMax }.forEach { mgdl ->
+            val lineY = y(mgdl)
+            drawLine(gridColor, Offset(left, lineY), Offset(right, lineY), strokeWidth = 1.dp.toPx())
+            val text = Libre3GlucoseFormat.format(mgdl.roundToInt(), ui.unit, Locale.getDefault())
+            val layout = measurer.measure(text, labelStyle)
+            drawText(
+                layout,
+                topLeft = Offset(left - 6.dp.toPx() - layout.size.width, lineY - layout.size.height / 2f),
+            )
+        }
+
+        ui.graph.forEach { point ->
+            drawCircle(
+                dotColor,
+                radius = 2.dp.toPx(),
+                center = Offset(x(point.timestampMs), y(point.glucoseMgdl.toDouble())),
+            )
+        }
+
+        if (ui.graphToMs > ui.graphFromMs) {
+            val clock = SimpleDateFormat("HH:mm", Locale.getDefault()).apply {
+                timeZone = TimeZone.getDefault()
+            }
+            threeHourMarks(ui.graphFromMs, ui.graphToMs).forEach { mark ->
+                val layout = measurer.measure(clock.format(Date(mark)), labelStyle)
+                drawText(
+                    layout,
+                    topLeft = Offset(x(mark) - layout.size.width / 2f, bottom + 4.dp.toPx()),
                 )
             }
         }
     }
+}
+
+/** Whole hours in local time, where the local hour is a multiple of 3. */
+private fun threeHourMarks(fromMs: Long, toMs: Long): List<Long> {
+    val zone = TimeZone.getDefault()
+    val marks = mutableListOf<Long>()
+    var t = -Math.floorDiv(-fromMs, HOUR_MS) * HOUR_MS
+    while (t <= toMs) {
+        val localHour = Math.floorMod(t + zone.getOffset(t), 24 * HOUR_MS) / HOUR_MS
+        if (localHour % 3 == 0L) marks += t
+        t += HOUR_MS
+    }
+    return marks
+}
+
+private fun trendGlyph(trend: Libre3Trend): Pair<String, Int>? = when (trend) {
+    Libre3Trend.FALLING_QUICKLY -> "↓" to R.string.trend_falling_quickly
+    Libre3Trend.FALLING -> "↘" to R.string.trend_falling
+    Libre3Trend.STABLE -> "→" to R.string.trend_stable
+    Libre3Trend.RISING -> "↗" to R.string.trend_rising
+    Libre3Trend.RISING_QUICKLY -> "↑" to R.string.trend_rising_quickly
+    Libre3Trend.NOT_DETERMINED, Libre3Trend.UNKNOWN -> null
 }
