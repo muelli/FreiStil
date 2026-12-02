@@ -2,9 +2,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Adapted from AndroidAPS-pr5446@1d4cb5d:plugins/libre3/src/androidMain/kotlin/app/aaps/plugins/libre3/Libre3CgmDriverReal.kt:
 // package renamed; em-dashes made hyphens; one sensor slot, so slot, role, rebind and take-back are removed;
-// first pairing asks Libre3KeyMaterialCheck; session, clock and sleep are parameters for tests.
+// first pairing asks Libre3KeyMaterialCheck; session, clock and sleep are parameters for tests;
+// the read loop adds a no-data watchdog, the historic and clinical channels, data watchers and backfill.
 package io.github.muelli.freistil.protocol
 
+import io.github.muelli.freistil.protocol.backfill.Libre3BackfillPlanner
+import io.github.muelli.freistil.protocol.backfill.Libre3BackfillSequencer
+import io.github.muelli.freistil.protocol.backfill.Libre3BackfillState
+import io.github.muelli.freistil.protocol.backfill.Libre3ClinicalRecord
+import io.github.muelli.freistil.protocol.backfill.Libre3DataPlaneChannels
+import io.github.muelli.freistil.protocol.backfill.Libre3HistoricalPage
+import io.github.muelli.freistil.protocol.crypto.Libre3DataPlaneCrypto
 import io.github.muelli.freistil.protocol.crypto.Libre3KeyMaterialCheck
 import io.github.muelli.freistil.protocol.gatt.Libre3BluetoothUuids
 import io.github.muelli.freistil.protocol.gatt.Libre3GattClient
@@ -12,6 +20,7 @@ import io.github.muelli.freistil.protocol.identity.Libre3SensorIdentity
 import io.github.muelli.freistil.protocol.identity.Libre3SensorStore
 import io.github.muelli.freistil.protocol.parse.Libre3DataFrame
 import io.github.muelli.freistil.protocol.parse.Libre3GlucoseParser
+import io.github.muelli.freistil.protocol.parse.Libre3GlucoseReading
 import io.github.muelli.freistil.protocol.parse.Libre3ParseException
 import io.github.muelli.freistil.protocol.parse.Libre3PatchStatusParser
 import io.github.muelli.freistil.protocol.parse.toSampleOrNull
@@ -22,6 +31,7 @@ import io.github.muelli.freistil.protocol.session.Libre3BleSession
 import io.github.muelli.freistil.protocol.session.Libre3DriverSession
 import io.github.muelli.freistil.protocol.session.Libre3DisconnectPolicy
 import io.github.muelli.freistil.protocol.session.Libre3MacArbiter
+import io.github.muelli.freistil.protocol.session.Libre3NoDataWatchdog
 import io.github.muelli.freistil.protocol.session.Libre3PairingBlockFactory
 import io.github.muelli.freistil.protocol.session.Libre3StartRefusal
 import io.github.muelli.freistil.protocol.session.asDriverSession
@@ -41,6 +51,7 @@ import java.util.concurrent.atomic.AtomicInteger
  *
  * @param sessionFactory builds the session for one attempt. Tests give a fake.
  * @param clock and [sleeper] give the time and the waits. Tests give fakes.
+ * @param backfillState the store side of the backfill. Null sends no backfill command.
  */
 class Libre3CgmDriverReal(
     private val pairingBlocks: Libre3PairingBlockFactory,
@@ -48,6 +59,7 @@ class Libre3CgmDriverReal(
         { client, store -> Libre3BleSession(client, store, pairingBlocks).asDriverSession() },
     private val clock: () -> Long = { System.currentTimeMillis() },
     private val sleeper: (Long) -> Unit = { Thread.sleep(it) },
+    private val backfillState: Libre3BackfillState? = null,
 ) : Libre3CgmDriver {
 
     /** Short name for the log and the thread. FreiStil has one sensor, so the name is fixed. */
@@ -57,6 +69,8 @@ class Libre3CgmDriverReal(
     private val arbiterOwner: String = "$slotName#${nextInstance.incrementAndGet()}"
 
     private val watchers = CopyOnWriteArrayList<Libre3GlucoseWatcher>()
+
+    private val dataWatchers = CopyOnWriteArrayList<Libre3DataWatcher>()
 
     private val bleExecutor: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "libre3-ble-$slotName").apply { isDaemon = true }
@@ -112,6 +126,14 @@ class Libre3CgmDriverReal(
         watchers.remove(watcher)
     }
 
+    fun addDataWatcher(watcher: Libre3DataWatcher) {
+        if (!dataWatchers.contains(watcher)) dataWatchers.add(watcher)
+    }
+
+    fun removeDataWatcher(watcher: Libre3DataWatcher) {
+        dataWatchers.remove(watcher)
+    }
+
     override fun connect(deviceAddress: String) {
         failedAttempts = 0
         val generation = synchronized(this) { ++connectGeneration }
@@ -130,6 +152,7 @@ class Libre3CgmDriverReal(
         // must not outlive it. `release` on an owner that holds nothing does nothing.
         Libre3MacArbiter.release(arbiterOwner)
         watchers.clear()
+        dataWatchers.clear()
         bleExecutor.shutdownNow()
     }
 
@@ -308,24 +331,44 @@ class Libre3CgmDriverReal(
     ) {
         val crypto = openSession.dataPlaneCrypto() ?: return
         val identity = sensorStore.loadIdentity() ?: return
+        val watchdog = Libre3NoDataWatchdog()
+        watchdog.start(clock())
+        var sequencer: Libre3BackfillSequencer? = null
         while (sessionUp) {
             // One stream for all seven channels. Glucose and sensor health arrive mixed, and the
             // health channel is the only thing that speaks during the hour of warm-up, so waiting
             // on glucose alone would look like a dead session.
-            val event = client.awaitDataPlaneNotify(DATA_WAIT_MS)
+            val waitMs = minOf(
+                DATA_WAIT_MS,
+                watchdog.msUntilExpiry(clock()) ?: DATA_WAIT_MS,
+                sequencer?.msUntilNextDeadline(clock()) ?: DATA_WAIT_MS,
+            ).coerceAtLeast(1L)
+            val event = client.awaitDataPlaneNotify(waitMs)
             // A stop from another thread drops the link, which is what wakes this wait.
             if (!sessionUp) break
             if (event == null) {
+                // The watchdog drops a link that has been silent too long (D43).
+                if (watchdog.isExpired(clock())) {
+                    Libre3Log.w("[$slotName] ${Libre3LogMarkers.RECONNECT}: no data for ${watchdog.limitMs} ms, the link is dropped")
+                    client.disconnect()
+                    break
+                }
+                sequencer?.let { s -> writeBackfill(client, crypto, s, s.onTick(clock())) }
                 if (!client.isConnected()) break
                 continue
             }
             val (channel, piece) = event
             if (piece.isEmpty()) break
+            // The watchdog counts every message, on every channel.
+            watchdog.onMessage(clock())
+            sequencer?.let { s -> writeBackfill(client, crypto, s, s.onMessage(channel, clock())) }
             val isGlucose = channel == Libre3BluetoothUuids.GLUCOSE_DATA
             val isPatchStatus = channel == Libre3BluetoothUuids.PATCH_STATUS
-            // Only two channels are read in this version. The others are armed because the sensor
+            val isHistoric = channel == Libre3BluetoothUuids.HISTORIC_DATA
+            val isClinical = channel == Libre3BluetoothUuids.CLINICAL_DATA
+            // Four channels are read. The others are armed because the sensor
             // will not send without them, but nothing is made of what they say.
-            if (!isGlucose && !isPatchStatus) continue
+            if (!isGlucose && !isPatchStatus && !isHistoric && !isClinical) continue
             // Only the glucose channel arrives in two pieces. Everything else is whole already.
             val whole = openSession.glucoseFrames.feed(piece, isGlucoseChannel = isGlucose) ?: continue
             try {
@@ -333,8 +376,13 @@ class Libre3CgmDriverReal(
                 // drift apart from the sensor after the first missed packet, and every message
                 // after that would fail its own check.
                 val frame = Libre3DataFrame.parse(whole)
-                val plaintext = crypto.decryptTryingAllKinds(frame.encrypted, frame.sequenceNumber).plaintext
-                handlePlaintext(plaintext, isGlucose, identity, sensorStore)
+                if (isHistoric || isClinical) {
+                    val plaintext = Libre3DataPlaneChannels.decrypt(crypto, channel, frame).plaintext
+                    handleBackfillRecord(isHistoric, plaintext, identity)
+                } else {
+                    val plaintext = crypto.decryptTryingAllKinds(frame.encrypted, frame.sequenceNumber).plaintext
+                    sequencer = handlePlaintext(plaintext, isGlucose, identity, sensorStore, client, crypto, sequencer)
+                }
             } catch (e: Libre3ParseException) {
                 Libre3Log.w("[$slotName] ${Libre3LogMarkers.BG}: unreadable message dropped, ${e.message}")
             } catch (e: Exception) {
@@ -365,19 +413,29 @@ class Libre3CgmDriverReal(
         fromGlucoseChannel: Boolean,
         identity: Libre3SensorIdentity,
         sensorStore: Libre3SensorStore,
-    ) {
+        client: Libre3GattClient,
+        crypto: Libre3DataPlaneCrypto,
+        sequencer: Libre3BackfillSequencer?,
+    ): Libre3BackfillSequencer? {
         if (!fromGlucoseChannel) {
-            if (plaintext.size != Libre3PatchStatusParser.PLAINTEXT_SIZE) return
+            if (plaintext.size != Libre3PatchStatusParser.PLAINTEXT_SIZE) return sequencer
             val status = Libre3PatchStatusParser.parse(plaintext)
             watchers.forEach { it.onPatchStatus(status) }
             if (status.hasSensorError()) {
                 watchers.forEach { it.onError("the sensor reports a problem: ${status.sensorError}", false) }
             }
-            return
+            return sequencer
         }
-        if (plaintext.size != Libre3GlucoseParser.PLAINTEXT_SIZE) return
+        if (plaintext.size != Libre3GlucoseParser.PLAINTEXT_SIZE) return sequencer
 
         val reading = Libre3GlucoseParser.parse(plaintext)
+        // The plan reads the store before this reading is stored.
+        var current = sequencer
+        val state = backfillState
+        if (current == null && state != null) {
+            current = startBackfill(state, identity, reading, client, crypto)
+        }
+        notifyDataWatchers { it.onRealtime(identity, reading) }
         // A sensor that is still sending good readings is alive, whatever the stored end says. One
         // bad NFC reading of the wear time must not be able to end the stream in silence.
         val wearMinutes = if (reading.dataQualityGood && reading.glucoseMgdl != null) {
@@ -392,7 +450,7 @@ class Libre3CgmDriverReal(
         )
         if (clock.isWarmingUp) {
             publishWarmup(Libre3WarmupState.Phase.WARMING, remainingMs = clock.remainingWarmupMs)
-            return
+            return current
         }
 
         // The one and only way a reading becomes something the loop may dose on.
@@ -400,7 +458,7 @@ class Libre3CgmDriverReal(
             activatedAtMs = identity.activatedAtMs,
             wearMinutes = wearMinutes.takeIf { it > 0 },
             warmupMinutes = identity.warmupMinutes,
-        ) ?: return
+        ) ?: return current
         // Ready is said only once a reading has really passed every check, so the screen never
         // shows a working sensor while its readings are being refused.
         publishWarmup(Libre3WarmupState.Phase.READY)
@@ -408,6 +466,62 @@ class Libre3CgmDriverReal(
         // Writing it here would raise it for a reading that was then dropped, and that reading
         // could never be offered again.
         watchers.forEach { it.onGlucose(sample) }
+        return current
+    }
+
+    /** Plans the backfill of one session and sends its first command. */
+    private fun startBackfill(
+        state: Libre3BackfillState,
+        identity: Libre3SensorIdentity,
+        reading: Libre3GlucoseReading,
+        client: Libre3GattClient,
+        crypto: Libre3DataPlaneCrypto,
+    ): Libre3BackfillSequencer {
+        val cursor = state.loadCursor(identity.serialNumber)
+        val plan = Libre3BackfillPlanner.plan(reading.lifeCount, state.newestStoredLifeCount(identity.serialNumber), cursor)
+        state.saveCursor(identity.serialNumber, plan.cursor)
+        val sequencer = Libre3BackfillSequencer(plan, firstSession = cursor == null)
+        writeBackfill(client, crypto, sequencer, sequencer.start(clock()))
+        return sequencer
+    }
+
+    /** Hands one historical page or clinical record to the data watchers. */
+    private fun handleBackfillRecord(fromHistoricChannel: Boolean, plaintext: ByteArray, identity: Libre3SensorIdentity) {
+        if (fromHistoricChannel) {
+            val page = Libre3HistoricalPage.parse(plaintext)
+            notifyDataWatchers { it.onHistoricalPage(identity, page) }
+        } else {
+            val record = Libre3ClinicalRecord.parse(plaintext)
+            notifyDataWatchers { it.onClinical(identity, record) }
+        }
+    }
+
+    /** A failing data watcher must not stop the backfill or the other watchers. */
+    private fun notifyDataWatchers(call: (Libre3DataWatcher) -> Unit) {
+        dataWatchers.forEach { watcher ->
+            try {
+                call(watcher)
+            } catch (e: Exception) {
+                Libre3Log.w("[$slotName] ${Libre3LogMarkers.BG}: data watcher failed, ${e.javaClass.simpleName}")
+            }
+        }
+    }
+
+    /** The one place that writes a backfill command. A failed write ends the backfill only. */
+    private fun writeBackfill(
+        client: Libre3GattClient,
+        crypto: Libre3DataPlaneCrypto,
+        sequencer: Libre3BackfillSequencer,
+        send: Libre3BackfillSequencer.Send?,
+    ) {
+        if (send == null) return
+        try {
+            client.writeRaw(Libre3BluetoothUuids.PATCH_CONTROL, send.command.toWriteFrame(crypto, send.sequence))
+            Libre3Log.i("[$slotName] ${Libre3LogMarkers.BG}: backfill ${send.command.label} sent, sequence ${send.sequence}")
+        } catch (e: Exception) {
+            Libre3Log.w("[$slotName] ${Libre3LogMarkers.BG}: backfill write failed, ${e.javaClass.simpleName}")
+            sequencer.onWriteFailed()
+        }
     }
 
     private fun publishWarmup(
