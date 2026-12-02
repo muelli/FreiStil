@@ -30,6 +30,12 @@ abstract class Libre3ReadingDao {
     @Query("SELECT * FROM readings WHERE usable = 1 AND glucoseMgdl IS NOT NULL AND timestampMs >= :fromMs ORDER BY timestampMs")
     abstract fun usableSince(fromMs: Long): List<Libre3ReadingEntity>
 
+    @Query("SELECT * FROM readings WHERE usable = 1 AND glucoseMgdl IS NOT NULL AND timestampMs BETWEEN :fromMs AND :toMs ORDER BY timestampMs")
+    abstract fun usableBetween(fromMs: Long, toMs: Long): List<Libre3ReadingEntity>
+
+    @Query("SELECT MIN(timestampMs) FROM readings WHERE usable = 1 AND glucoseMgdl IS NOT NULL")
+    abstract fun oldestUsableTimestamp(): Long?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     protected abstract fun replace(entity: Libre3ReadingEntity)
 
