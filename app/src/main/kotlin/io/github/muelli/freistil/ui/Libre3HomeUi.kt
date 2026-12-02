@@ -57,4 +57,6 @@ data class Libre3HomeUi(
     val graphLive: Boolean = true,
     /** The time of the oldest stored reading, or null. The graph cannot scroll back past it. */
     val oldestMs: Long? = null,
+    /** The time this state was made. Scrolling uses it as the live end. */
+    val nowMs: Long = graphToMs,
 )

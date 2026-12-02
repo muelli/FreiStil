@@ -217,6 +217,7 @@ class Libre3HomeStateMapperTest {
             Libre3GraphWindow(Libre3GraphSpan.H6, end),
         )
         assertThat(ui.graphToMs).isEqualTo(end)
+        assertThat(ui.nowMs).isEqualTo(NOW)
         assertThat(ui.graphFromMs).isEqualTo(end - 6 * 60 * MINUTE)
         assertThat(ui.graph.map { it.glucoseMgdl }).containsExactly(100, 110).inOrder()
         assertThat(ui.graphLive).isFalse()
