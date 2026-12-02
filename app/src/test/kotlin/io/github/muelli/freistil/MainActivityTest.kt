@@ -71,6 +71,8 @@ class MainActivityTest {
     @Test
     fun theSystemBackReturnsFromTheScanScreen() {
         compose.onNodeWithText("Scan sensor").performClick()
+        // The back callback turns on after the next composition.
+        compose.waitForIdle()
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.onNodeWithText("No sensor connected").assertIsDisplayed()
         assertThat(compose.activity.isFinishing).isFalse()
