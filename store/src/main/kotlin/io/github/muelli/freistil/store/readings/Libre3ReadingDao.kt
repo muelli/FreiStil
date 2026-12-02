@@ -27,6 +27,9 @@ abstract class Libre3ReadingDao {
     @Query("SELECT * FROM readings WHERE usable = 1 AND glucoseMgdl IS NOT NULL ORDER BY timestampMs DESC LIMIT 1")
     abstract fun newestUsable(): Libre3ReadingEntity?
 
+    @Query("SELECT * FROM readings WHERE usable = 1 AND glucoseMgdl IS NOT NULL ORDER BY timestampMs")
+    abstract fun allUsable(): List<Libre3ReadingEntity>
+
     @Query("SELECT * FROM readings WHERE usable = 1 AND glucoseMgdl IS NOT NULL AND timestampMs >= :fromMs ORDER BY timestampMs")
     abstract fun usableSince(fromMs: Long): List<Libre3ReadingEntity>
 

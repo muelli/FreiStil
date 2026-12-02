@@ -2,6 +2,7 @@
 package io.github.muelli.freistil.service
 
 import android.content.Context
+import io.github.muelli.freistil.health.Libre3HealthMirror
 import io.github.muelli.freistil.protocol.Libre3CgmDriver
 import io.github.muelli.freistil.protocol.Libre3CgmDriverReal
 import io.github.muelli.freistil.protocol.session.Libre3PairingBlocks
@@ -37,6 +38,10 @@ object Libre3AppGraph : Libre3ServiceGraph {
         )
         driver.attach(Libre3AndroidPlatform(appContext))
         driver.addDataWatcher(Libre3StoreFactory.readingsDataWatcher(appContext))
+        // Store first. The mirror then reads the row.
+        val mirror = Libre3HealthMirror.forApp(appContext)
+        driver.addDataWatcher(mirror)
+        mirror.start()
         // The store must save the reading first. The widget then reads it from the store.
         driver.addDataWatcher(Libre3WidgetWatcher { Libre3WidgetUpdater.requestUpdate(appContext) })
         return driver

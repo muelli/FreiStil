@@ -10,6 +10,7 @@ import io.github.muelli.freistil.store.readings.Libre3ReadingRepository
 import io.github.muelli.freistil.store.readings.Libre3ReadingsDataWatcher
 import io.github.muelli.freistil.store.readings.Libre3ReadingsDatabase
 import io.github.muelli.freistil.store.readings.Libre3ReadingsExportSource
+import io.github.muelli.freistil.store.readings.Libre3ReadingsMirrorSource
 import io.github.muelli.freistil.store.readings.Libre3ReadingsReader
 import io.github.muelli.freistil.store.readings.Libre3StoreBackfillState
 import io.github.muelli.freistil.store.readings.Libre3StoreExportSource
@@ -104,6 +105,10 @@ object Libre3StoreFactory {
 
     /** Gives every stored row for the export. Room stays inside this module. */
     fun exportSource(context: Context): Libre3ReadingsExportSource =
+        Libre3StoreExportSource(readingsDatabase(context).readings())
+
+    /** Gives the rows for the mirror. Room stays inside this module. */
+    fun mirrorSource(context: Context): Libre3ReadingsMirrorSource =
         Libre3StoreExportSource(readingsDatabase(context).readings())
 
     fun backfillState(context: Context, cipher: Libre3ValueCipher = Libre3KeystoreCipher()): Libre3StoreBackfillState =
