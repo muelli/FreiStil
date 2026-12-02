@@ -60,4 +60,10 @@
     <string name="import_missing">Missing files (%1$d): %2$s</string>
     <string name="import_mismatch">Files that do not match (%1$d): %2$s. The ZIP is probably from another version.</string>
     <string name="import_names_more">%1$s, and more</string>
+    <string name="settings_export">Export</string>
+    <string name="export_readings">Export readings (CSV)</string>
+    <string name="export_log">Export log</string>
+    <string name="export_readings_done">Readings exported.</string>
+    <string name="export_log_done">Log exported.</string>
+    <string name="export_failed">Export failed.</string>
 </resources>
