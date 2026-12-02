@@ -21,6 +21,9 @@ abstract class Libre3ReadingDao {
     @Query("SELECT COUNT(*) FROM readings")
     abstract fun count(): Int
 
+    @Query("SELECT MAX(lifeCount) FROM readings WHERE serial = :serial")
+    abstract fun newestLifeCount(serial: String): Int?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     protected abstract fun replace(entity: Libre3ReadingEntity)
 
