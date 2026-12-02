@@ -68,4 +68,6 @@
     <string name="export_failed">Export failed.</string>
     <string name="shortcut_group">FreiStil</string>
     <string name="shortcut_refresh">Refresh</string>
+    <string name="widget_description">Current glucose value, trend and reading time</string>
+    <string name="widget_no_value">---</string>
 </resources>
