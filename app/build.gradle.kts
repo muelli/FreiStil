@@ -111,9 +111,11 @@ tasks.configureEach {
 }
 
 val prepareBundledKeyMaterial = registerPrepareKeyMaterial("prepareBundledKeyMaterial")
+val manifestAssets = registerManifestAssets("manifestAssets")
 
 androidComponents {
     onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(manifestAssets, ManifestAssets::outputDir)
         if (variant.flavorName == "bundled") {
             variant.sources.assets?.addGeneratedSourceDirectory(prepareBundledKeyMaterial, PrepareKeyMaterial::outputDir)
         }
