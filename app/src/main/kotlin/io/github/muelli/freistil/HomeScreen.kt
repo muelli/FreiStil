@@ -3,6 +3,9 @@ package io.github.muelli.freistil
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -42,6 +45,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -396,6 +400,34 @@ private fun GlucoseGraph(
                 }
             }
             .focusable()
+            // The Initial pass runs before the drag detector. A pinch must not also scroll.
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    var scale = 1f
+                    var done = false
+                    do {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        if (event.changes.count { it.pressed } >= 2) {
+                            scale *= event.calculateZoom()
+                            // One snap per gesture. Later pinch steps do not change the span.
+                            val snap = scale >= Libre3GraphGeometry.ZOOM_IN_FACTOR ||
+                                scale <= Libre3GraphGeometry.ZOOM_OUT_FACTOR
+                            if (!done && snap) {
+                                done = true
+                                val u = currentUi
+                                val plotWidth = canvasWidth - leftPx - insetPx
+                                val centreMs = Libre3GraphGeometry.timeAt(
+                                    event.calculateCentroid().x - leftPx, plotWidth, u.graphFromMs, u.graphToMs,
+                                )
+                                val zoomIn = scale > 1f
+                                val next = Libre3GraphGeometry.zoom(currentWindow, zoomIn, centreMs, u.nowMs, u.oldestMs)
+                                if (next != currentWindow) currentOnWindow(next)
+                            }
+                            event.changes.forEach { it.consume() }
+                        }
+                    } while (event.changes.any { it.pressed })
+                }
+            }
             .pointerInput(Unit) {
                 detectTapGestures(onTap = { onSelect(pointAt(it.x)) })
             }

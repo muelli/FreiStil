@@ -8,6 +8,10 @@ object Libre3GraphGeometry {
     // D48: within one minute of now the view is live.
     const val LIVE_TOLERANCE_MS = 60_000L
 
+    // D49: lead choice. A pinch must change the finger distance by a quarter.
+    const val ZOOM_IN_FACTOR = 1.25f
+    const val ZOOM_OUT_FACTOR = 0.8f
+
     /** The time at horizontal position [x]. [x] is clamped to the width. */
     fun timeAt(x: Float, width: Float, fromMs: Long, toMs: Long): Long {
         val fraction = if (width > 0f) x.coerceIn(0f, width) / width else 0f
@@ -52,5 +56,31 @@ object Libre3GraphGeometry {
         val newEnd = ((window.endMs ?: nowMs) - deltaMs).coerceIn(lowest, nowMs)
         val live = newEnd >= nowMs - LIVE_TOLERANCE_MS
         return Libre3GraphWindow(window.span, if (live) null else newEnd)
+    }
+
+    /**
+     * Moves to the next span (D49). [zoomIn] picks the smaller span. The time at [centreMs]
+     * keeps its share of the window, if the scroll limits allow it.
+     *
+     * At the smallest span zooming in does nothing. At the largest, zooming out does nothing.
+     */
+    fun zoom(
+        window: Libre3GraphWindow,
+        zoomIn: Boolean,
+        centreMs: Long,
+        nowMs: Long,
+        oldestMs: Long?,
+    ): Libre3GraphWindow {
+        val spans = Libre3GraphSpan.entries
+        val next = if (zoomIn) spans.indexOf(window.span) - 1 else spans.indexOf(window.span) + 1
+        if (next !in spans.indices) return window
+        val end = window.endMs ?: nowMs
+        val from = end - window.span.ms
+        val centre = centreMs.coerceIn(from, end)
+        // The share of the window left of the centre. The new window keeps this share.
+        val fraction = (centre - from).toDouble() / window.span.ms
+        val newSpan = spans[next]
+        val newEnd = centre + Math.round((1 - fraction) * newSpan.ms)
+        return pan(Libre3GraphWindow(newSpan, newEnd), 0L, nowMs, oldestMs)
     }
 }
