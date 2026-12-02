@@ -21,6 +21,9 @@ import io.github.muelli.freistil.protocol.parse.Libre3Trend
 import io.github.muelli.freistil.store.readings.Libre3DisplayReading
 import io.github.muelli.freistil.ui.Libre3GlucoseUnit
 import io.github.muelli.freistil.ui.Libre3HomeStateMapper
+import java.util.concurrent.Executor
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -51,6 +54,21 @@ class Libre3WidgetUpdaterTest {
         unit = { Libre3GlucoseUnit.MGDL },
         clock = { NOW },
     )
+
+    private var savedExecutor: Executor? = null
+
+    // Placing a widget makes the provider ask for its own redraw with the real store.
+    // That redraw would race with the updater under test, so it is dropped here.
+    @Before
+    fun dropProviderRedraws() {
+        savedExecutor = Libre3WidgetUpdater.executor
+        Libre3WidgetUpdater.executor = Executor { }
+    }
+
+    @After
+    fun restoreExecutor() {
+        Libre3WidgetUpdater.executor = savedExecutor!!
+    }
 
     private fun place(): Int = widgets.createWidgets(Libre3WidgetProvider::class.java, R.layout.widget_reading, 1)[0]
 
