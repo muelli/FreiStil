@@ -10,12 +10,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -26,6 +28,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.muelli.freistil.R
+import io.github.muelli.freistil.health.Libre3HealthAvailability
 import io.github.muelli.freistil.keymaterial.Libre3KeyMaterialState
 import io.github.muelli.freistil.protocol.Libre3LogLevel
 import io.github.muelli.freistil.ui.Libre3GlucoseFormat
@@ -44,6 +47,9 @@ fun SettingsScreen(
     onImport: (() -> Unit)? = null,
     onExportReadings: (() -> Unit)? = null,
     onExportLog: (() -> Unit)? = null,
+    health: Libre3HealthUi? = null,
+    onHealthWrite: (Boolean) -> Unit = {},
+    onHealthShowOthers: (Boolean) -> Unit = {},
 ) {
     Surface(modifier = modifier.fillMaxSize()) {
         Column(
@@ -71,7 +77,39 @@ fun SettingsScreen(
             if (onExportReadings != null || onExportLog != null) {
                 ExportSection(onExportReadings, onExportLog)
             }
+            health?.let { HealthSection(it, onHealthWrite, onHealthShowOthers) }
         }
+    }
+}
+
+// The switches stay disabled until Health Connect is available. A text says why.
+@Composable
+private fun HealthSection(state: Libre3HealthUi, onWrite: (Boolean) -> Unit, onShowOthers: (Boolean) -> Unit) {
+    val enabled = state.availability == Libre3HealthAvailability.AVAILABLE
+    Text(stringResource(R.string.settings_health), style = MaterialTheme.typography.titleMedium)
+    when (state.availability) {
+        Libre3HealthAvailability.NOT_AVAILABLE ->
+            Text(stringResource(R.string.health_not_available), style = MaterialTheme.typography.bodyLarge)
+        Libre3HealthAvailability.INSTALL_OR_UPDATE ->
+            Text(stringResource(R.string.health_install_or_update), style = MaterialTheme.typography.bodyLarge)
+        Libre3HealthAvailability.AVAILABLE -> Unit
+    }
+    SwitchRow(stringResource(R.string.health_write), state.write, enabled, onWrite)
+    SwitchRow(stringResource(R.string.health_show_others), state.showOthers, enabled, onShowOthers)
+}
+
+// The whole row is the switch. The label and the switch read as one control.
+@Composable
+private fun SwitchRow(label: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
 }
 

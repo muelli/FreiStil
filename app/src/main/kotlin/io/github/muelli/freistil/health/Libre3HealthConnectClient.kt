@@ -34,6 +34,12 @@ class Libre3HealthConnectClient(private val context: Context) : Libre3HealthClie
         runBlocking { client.deleteRecords(BloodGlucoseRecord::class, emptyList(), clientRecordIds) }
     }
 
+    // Empty when Health Connect is not available. The SDK check comes first.
+    fun grantedPermissions(): Set<String> {
+        if (availability(context) != Libre3HealthAvailability.AVAILABLE) return emptySet()
+        return runBlocking { client.permissionController.getGrantedPermissions() }
+    }
+
     override fun canRead(): Boolean {
         if (HealthConnectClient.getSdkStatus(context) != HealthConnectClient.SDK_AVAILABLE) return false
         val read = HealthPermission.getReadPermission(BloodGlucoseRecord::class)
@@ -55,6 +61,20 @@ class Libre3HealthConnectClient(private val context: Context) : Libre3HealthClie
     }
 
     companion object {
+        // Maps the SDK status to what the settings show.
+        fun availabilityOf(sdkStatus: Int): Libre3HealthAvailability = when (sdkStatus) {
+            HealthConnectClient.SDK_AVAILABLE -> Libre3HealthAvailability.AVAILABLE
+            HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED -> Libre3HealthAvailability.INSTALL_OR_UPDATE
+            else -> Libre3HealthAvailability.NOT_AVAILABLE
+        }
+
+        // The SDK check can throw. Then Health Connect counts as not available.
+        fun availability(context: Context): Libre3HealthAvailability = try {
+            availabilityOf(HealthConnectClient.getSdkStatus(context))
+        } catch (e: Exception) {
+            Libre3HealthAvailability.NOT_AVAILABLE
+        }
+
         fun toReading(r: BloodGlucoseRecord): Libre3OtherReading = Libre3OtherReading(
             packageName = r.metadata.dataOrigin.packageName,
             timeMs = r.time.toEpochMilli(),

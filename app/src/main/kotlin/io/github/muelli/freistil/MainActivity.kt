@@ -12,7 +12,9 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.health.connect.client.PermissionController
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -42,8 +44,11 @@ import io.github.muelli.freistil.log.Libre3AndroidLogSink
 import io.github.muelli.freistil.protocol.Libre3Log
 import io.github.muelli.freistil.protocol.Libre3WarmupState.Phase
 import io.github.muelli.freistil.protocol.crypto.Libre3KeyMaterialCheck
+import io.github.muelli.freistil.health.Libre3HealthAvailability
 import io.github.muelli.freistil.health.Libre3HealthConnectClient
+import io.github.muelli.freistil.health.Libre3HealthMirror
 import io.github.muelli.freistil.health.Libre3HealthPrefs
+import io.github.muelli.freistil.health.Libre3HealthSwitches
 import io.github.muelli.freistil.health.Libre3OtherGlucose
 import io.github.muelli.freistil.protocol.nfc.Libre3NfcSession
 import io.github.muelli.freistil.scan.Libre3ScanFlow
@@ -51,6 +56,7 @@ import io.github.muelli.freistil.scan.Libre3ScanState
 import io.github.muelli.freistil.scan.ScanScreen
 import io.github.muelli.freistil.service.Libre3LiveState
 import io.github.muelli.freistil.service.Libre3SensorService
+import io.github.muelli.freistil.settings.Libre3HealthUi
 import io.github.muelli.freistil.settings.Libre3Settings
 import io.github.muelli.freistil.settings.SettingsScreen
 import io.github.muelli.freistil.store.Libre3StoreFactory
@@ -106,6 +112,28 @@ class MainActivity : ComponentActivity() {
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { startServiceIfReady() }
+
+    private val healthPrefs by lazy { Libre3HealthPrefs(applicationContext) }
+    private val healthClient by lazy { Libre3HealthConnectClient(applicationContext) }
+    private val healthSwitches: Libre3HealthSwitches by lazy {
+        Libre3HealthSwitches(
+            healthPrefs,
+            { healthClient.grantedPermissions() },
+            { healthPermissionLauncher.launch(it) },
+            { Libre3HealthMirror.forApp(applicationContext).start() },
+        )
+    }
+
+    // Shows the system request for the Health Connect permissions. The result goes to the switches.
+    private val healthPermissionLauncher: ActivityResultLauncher<Set<String>> = registerForActivityResult(
+        PermissionController.createRequestPermissionResultContract(),
+    ) { granted ->
+        healthSwitches.onPermissionResult(granted)
+        healthUi?.let { refreshHealthUi(it.availability) }
+    }
+
+    // The Health Connect part of the settings. Refreshed on each visit and after each change.
+    private var healthUi by mutableStateOf<Libre3HealthUi?>(null)
 
     private var scanFlow = newScanFlow()
     private var scanState by mutableStateOf<Libre3ScanState>(Libre3ScanState.Waiting)
@@ -375,6 +403,9 @@ class MainActivity : ComponentActivity() {
                 Screen.SETTINGS -> {
                     // Read the folder once per visit, not on every redraw.
                     val keyMaterial = remember { Libre3KeyMaterialInstaller.state(this@MainActivity) }
+                    // Check Health Connect once per visit, not on every redraw.
+                    val healthAvailability = remember { Libre3HealthConnectClient.availability(this@MainActivity) }
+                    LaunchedEffect(healthAvailability) { refreshHealthUi(healthAvailability) }
                     SettingsScreen(
                         unit = unit,
                         logLevel = logLevel,
@@ -397,10 +428,24 @@ class MainActivity : ComponentActivity() {
                         }) else null,
                         onExportReadings = { exportReadings() },
                         onExportLog = { exportLog() },
+                        health = healthUi,
+                        onHealthWrite = {
+                            healthSwitches.onWrite(it)
+                            refreshHealthUi(healthAvailability)
+                        },
+                        onHealthShowOthers = {
+                            healthSwitches.onShowOthers(it)
+                            refreshHealthUi(healthAvailability)
+                        },
                     )
                 }
             }
         }
+    }
+
+    // Copies the saved switches and the availability into the settings state.
+    private fun refreshHealthUi(availability: Libre3HealthAvailability) {
+        healthUi = Libre3HealthUi(availability, healthPrefs.enabled, healthPrefs.showOthers)
     }
 
     // Runs one export off the main thread. A Toast then shows the result.

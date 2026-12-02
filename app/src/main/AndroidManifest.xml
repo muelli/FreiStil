@@ -11,6 +11,14 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.health.READ_BLOOD_GLUCOSE" />
+    <uses-permission android:name="android.permission.health.WRITE_BLOOD_GLUCOSE" />
+
+    <!-- On Android 12 and 13, connect-client 1.1.0 looks up this package.
+         Android 11 and later hide packages without a queries entry. -->
+    <queries>
+        <package android:name="com.google.android.apps.healthdata" />
+    </queries>
 
     <application
         android:name=".FreiStilApp"
@@ -27,6 +35,30 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Health Connect opens this screen for the permission rationale.
+             Ported from xDrip@bc85cfc app/src/main/AndroidManifest.xml:129-150. -->
+        <activity
+            android:name=".health.Libre3HealthPrivacyActivity"
+            android:exported="true"
+            android:label="@string/health_privacy_title">
+            <intent-filter>
+                <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+            </intent-filter>
+        </activity>
+        <!-- Android 14 opens the permission usage screen through this alias.
+             Ported from xDrip@bc85cfc app/src/main/AndroidManifest.xml:129-150. -->
+        <activity-alias
+            android:name=".health.Libre3HealthPermissionUsage"
+            android:exported="true"
+            android:targetActivity=".health.Libre3HealthPrivacyActivity">
+            <intent-filter>
+                <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
         <service
             android:name=".service.Libre3SensorService"
             android:exported="false"
