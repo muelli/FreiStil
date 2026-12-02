@@ -72,4 +72,15 @@
     <string name="shortcut_refresh">Refresh</string>
     <string name="widget_description">Current glucose value, trend and reading time</string>
     <string name="widget_no_value">---</string>
+    <!-- D69: Health Connect settings and permission rationale. -->
+    <string name="settings_health">Health Connect</string>
+    <string name="health_write">Write readings to Health Connect</string>
+    <string name="health_show_others">Show other apps\' glucose</string>
+    <string name="health_not_available">Health Connect is not available on this device.</string>
+    <string name="health_install_or_update">Install or update Health Connect to use it.</string>
+    <string name="health_privacy_title">FreiStil and Health Connect</string>
+    <string name="health_privacy_write">When you turn on writing, FreiStil writes each usable glucose reading to Health Connect: the time and the value.</string>
+    <string name="health_privacy_read">When you turn on other apps\' glucose, FreiStil reads the glucose that other apps wrote to Health Connect. It shows these values only in its graph.</string>
+    <string name="health_privacy_local">FreiStil sends nothing over the internet. Apps that you give access in Health Connect can read what FreiStil writes.</string>
+    <string name="health_privacy_more">Full privacy notice</string>
 </resources>
