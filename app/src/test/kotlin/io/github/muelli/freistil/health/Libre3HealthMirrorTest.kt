@@ -54,8 +54,11 @@ class Libre3HealthMirrorTest {
         }
     }
 
-    private class FakeSettings(override var enabled: Boolean = true, override var needsFullSync: Boolean = false) :
-        Libre3HealthSettings
+    private class FakeSettings(
+        override var enabled: Boolean = true,
+        override var needsFullSync: Boolean = false,
+        override var showOthers: Boolean = false,
+    ) : Libre3HealthSettings
 
     private val source = FakeSource()
     private val client = FakeClient()

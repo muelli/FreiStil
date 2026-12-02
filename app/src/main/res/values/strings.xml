@@ -44,6 +44,8 @@
     <string name="graph_marker">%1$s: %2$s %3$s</string>
     <string name="graph_span_hours">%1$d h</string>
     <string name="graph_now">Go to now</string>
+    <!-- D57: legend of the second graph line. -->
+    <string name="graph_other_apps">Other apps (Health Connect)</string>
     <string name="settings_key_material">Key material</string>
     <string name="settings_key_material_bundled">Bundled with this app.</string>
     <string name="import_key_material">Import key material</string>

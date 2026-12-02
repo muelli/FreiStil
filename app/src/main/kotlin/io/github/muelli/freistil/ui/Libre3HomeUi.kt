@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Contract written by the lead (WP12b, WP12h). The implementing workers do not change this file.
+// Contract written by the lead (WP12b, WP12h, WP19b). The implementing workers do not change this file.
 package io.github.muelli.freistil.ui
 
 import io.github.muelli.freistil.protocol.Libre3WarmupState
@@ -59,4 +59,6 @@ data class Libre3HomeUi(
     val oldestMs: Long? = null,
     /** The time this state was made. Scrolling uses it as the live end. */
     val nowMs: Long = graphToMs,
+    /** Glucose that other apps wrote to Health Connect, in the window, oldest first (D57). */
+    val otherGraph: List<Libre3GraphPoint> = emptyList(),
 )
