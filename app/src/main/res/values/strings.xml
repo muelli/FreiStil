@@ -26,4 +26,17 @@
     <string name="trend_rising">Rising</string>
     <string name="trend_rising_quickly">Rising quickly</string>
     <string name="graph_description">Glucose over the last 12 hours</string>
+    <string name="scan_title">Scan sensor</string>
+    <string name="scan_warning_new">A new sensor starts its 14 days at the first scan.</string>
+    <string name="scan_warning_takeover">A running sensor keeps its 14 days. Another app that reads it loses the connection until it scans the sensor again.</string>
+    <string name="scan_hold">Hold the phone against the sensor.</string>
+    <string name="scan_key_material_missing">Key material is missing. Import it before you scan a sensor.</string>
+    <string name="scan_nfc_off">NFC is off or not available. Turn on NFC to scan.</string>
+    <string name="scan_done">Sensor stored. Connecting.</string>
+    <string name="scan_error_not_sensor">This tag is not a supported sensor.</string>
+    <string name="scan_error_refused">The sensor refused the command. Scan again.</string>
+    <string name="scan_error_refused_code">The sensor refused the command (code %1$s). Scan again.</string>
+    <string name="scan_error_link_lost">The phone lost the sensor. Hold the phone still and scan again.</string>
+    <string name="scan_error_storage">The phone could not store the sensor data. Nothing was sent to the sensor.</string>
+    <string name="back">Back</string>
 </resources>
