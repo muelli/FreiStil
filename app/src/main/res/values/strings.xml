@@ -44,4 +44,20 @@
     <string name="graph_marker">%1$s: %2$s %3$s</string>
     <string name="graph_span_hours">%1$d h</string>
     <string name="graph_now">Go to now</string>
+    <string name="settings_key_material">Key material</string>
+    <string name="settings_key_material_bundled">Bundled with this app.</string>
+    <string name="import_key_material">Import key material</string>
+    <string name="import_explain">Choose the ZIP file with the key material. FreiStil checks every file against its SHA-256 hash before it saves anything.</string>
+    <string name="import_state_missing">No key material is imported.</string>
+    <string name="import_state_imported">Key material is imported.</string>
+    <string name="import_choose">Choose ZIP file</string>
+    <string name="import_checking">Checking the file.</string>
+    <string name="import_done">Key material is imported. FreiStil must restart to use it.</string>
+    <string name="import_restart">Restart now</string>
+    <string name="import_not_zip">This file is not a ZIP file.</string>
+    <string name="import_too_large">A file in the ZIP is too large.</string>
+    <string name="import_unreadable">FreiStil cannot read this file.</string>
+    <string name="import_missing">Missing files (%1$d): %2$s</string>
+    <string name="import_mismatch">Files that do not match (%1$d): %2$s. The ZIP is probably from another version.</string>
+    <string name="import_names_more">%1$s, and more</string>
 </resources>
