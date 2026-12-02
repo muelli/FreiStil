@@ -9,7 +9,9 @@ import io.github.muelli.freistil.protocol.identity.Libre3SensorStore
 import io.github.muelli.freistil.store.readings.Libre3ReadingRepository
 import io.github.muelli.freistil.store.readings.Libre3ReadingsDataWatcher
 import io.github.muelli.freistil.store.readings.Libre3ReadingsDatabase
+import io.github.muelli.freistil.store.readings.Libre3ReadingsReader
 import io.github.muelli.freistil.store.readings.Libre3StoreBackfillState
+import io.github.muelli.freistil.store.readings.Libre3StoreReadingsReader
 import java.security.KeyStore
 import java.util.Base64
 import javax.crypto.Cipher
@@ -93,6 +95,10 @@ object Libre3StoreFactory {
     /** Stores every record of the driver. Room stays inside this module. */
     fun readingsDataWatcher(context: Context): Libre3ReadingsDataWatcher =
         Libre3ReadingsDataWatcher(Libre3ReadingRepository(readingsDatabase(context).readings()))
+
+    /** Read-only view of the usable readings for the screen. Room stays inside this module. */
+    fun readingsReader(context: Context): Libre3ReadingsReader =
+        Libre3StoreReadingsReader(readingsDatabase(context).readings())
 
     fun backfillState(context: Context, cipher: Libre3ValueCipher = Libre3KeystoreCipher()): Libre3StoreBackfillState =
         Libre3StoreBackfillState(
