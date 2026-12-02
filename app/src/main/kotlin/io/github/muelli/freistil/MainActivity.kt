@@ -30,6 +30,8 @@ import io.github.muelli.freistil.store.Libre3StoreFactory
 import io.github.muelli.freistil.transport.nfc.Libre3NfcReader
 import io.github.muelli.freistil.transport.nfc.Libre3NfcScanGate
 import io.github.muelli.freistil.ui.Libre3GlucoseUnit
+import io.github.muelli.freistil.ui.Libre3GraphSpan
+import io.github.muelli.freistil.ui.Libre3GraphWindow
 import io.github.muelli.freistil.ui.Libre3HomeModel
 import io.github.muelli.freistil.ui.Libre3HomeUi
 import kotlinx.coroutines.Dispatchers
@@ -135,12 +137,16 @@ class MainActivity : ComponentActivity() {
         var logLevel by remember { mutableStateOf(settings.logLevel) }
         val warmup by Libre3LiveState.warmup.collectAsState()
         var ui by remember { mutableStateOf(NO_SENSOR) }
+        // The chosen graph window. It survives a rotation (D48).
+        var span by rememberSaveable { mutableStateOf(Libre3GraphSpan.H12) }
+        var endMs by rememberSaveable { mutableStateOf<Long?>(null) }
 
         // The store is read only while the home screen is shown.
         if (screen == Screen.HOME) {
-            LaunchedEffect(warmup, unit) {
+            LaunchedEffect(warmup, unit, span, endMs) {
                 while (true) {
-                    ui = withContext(Dispatchers.IO) { homeModel.current(System.currentTimeMillis()) }
+                    val window = Libre3GraphWindow(span, endMs)
+                    ui = withContext(Dispatchers.IO) { homeModel.current(System.currentTimeMillis(), window) }
                     delay(REFRESH_MS)
                 }
             }
@@ -161,6 +167,18 @@ class MainActivity : ComponentActivity() {
                     screen = Screen.SCAN
                 },
                 onSettings = { screen = Screen.SETTINGS },
+                // The copy shows the new window at once. The store answers later.
+                onWindow = {
+                    span = it.span
+                    endMs = it.endMs
+                    val to = it.endMs ?: ui.nowMs
+                    ui = ui.copy(
+                        graphSpan = it.span,
+                        graphLive = it.endMs == null,
+                        graphFromMs = to - it.span.ms,
+                        graphToMs = to,
+                    )
+                },
             )
             Screen.SCAN -> ScanScreen(scanState, onBack = back)
             Screen.SETTINGS -> SettingsScreen(

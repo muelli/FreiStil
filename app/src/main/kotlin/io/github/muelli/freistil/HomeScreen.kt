@@ -2,6 +2,9 @@
 package io.github.muelli.freistil
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -16,15 +19,35 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -38,6 +61,10 @@ import io.github.muelli.freistil.protocol.parse.Libre3Trend
 import io.github.muelli.freistil.service.Libre3SensorService
 import io.github.muelli.freistil.ui.Libre3GlucoseFormat
 import io.github.muelli.freistil.ui.Libre3GlucoseUnit
+import io.github.muelli.freistil.ui.Libre3GraphGeometry
+import io.github.muelli.freistil.ui.Libre3GraphPoint
+import io.github.muelli.freistil.ui.Libre3GraphSpan
+import io.github.muelli.freistil.ui.Libre3GraphWindow
 import io.github.muelli.freistil.ui.Libre3HomeUi
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -56,6 +83,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     onScan: () -> Unit = {},
     onSettings: () -> Unit = {},
+    onWindow: (Libre3GraphWindow) -> Unit = {},
 ) {
     Surface(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
@@ -64,9 +92,9 @@ fun HomeScreen(
                 if (ui.hasSensor) {
                     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                         if (maxWidth >= 600.dp) {
-                            WideLayout(ui, onScan)
+                            WideLayout(ui, onScan, onWindow)
                         } else {
-                            NarrowLayout(ui, onScan)
+                            NarrowLayout(ui, onScan, onWindow)
                         }
                     }
                 } else {
@@ -109,7 +137,7 @@ private fun NoSensorLayout(onScan: () -> Unit) {
 
 /** Wide window: value and status on the left, graph on the right. */
 @Composable
-private fun WideLayout(ui: Libre3HomeUi, onScan: () -> Unit) {
+private fun WideLayout(ui: Libre3HomeUi, onScan: () -> Unit, onWindow: (Libre3GraphWindow) -> Unit) {
     Column(modifier = Modifier.fillMaxSize()) {
         Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
             Column(
@@ -120,7 +148,7 @@ private fun WideLayout(ui: Libre3HomeUi, onScan: () -> Unit) {
                 ValueBlock(ui)
                 StatusBlock(ui)
             }
-            GlucoseGraph(ui, Modifier.weight(2f).fillMaxHeight())
+            GraphPanel(ui, onWindow, wide = true, modifier = Modifier.weight(2f).fillMaxHeight())
         }
         Spacer(modifier = Modifier.height(8.dp))
         ScanButton(onScan)
@@ -131,7 +159,7 @@ private fun WideLayout(ui: Libre3HomeUi, onScan: () -> Unit) {
 
 /** Narrow window: one scrolling column. */
 @Composable
-private fun NarrowLayout(ui: Libre3HomeUi, onScan: () -> Unit) {
+private fun NarrowLayout(ui: Libre3HomeUi, onScan: () -> Unit, onWindow: (Libre3GraphWindow) -> Unit) {
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -139,7 +167,7 @@ private fun NarrowLayout(ui: Libre3HomeUi, onScan: () -> Unit) {
     ) {
         ValueBlock(ui)
         StatusBlock(ui)
-        GlucoseGraph(ui, Modifier.fillMaxWidth().height(240.dp))
+        GraphPanel(ui, onWindow, wide = false, modifier = Modifier.fillMaxWidth())
         ScanButton(onScan)
         SafetyNotice()
     }
@@ -225,19 +253,177 @@ private fun SafetyNotice() {
     )
 }
 
+/** The marker line, the graph and the span and scroll controls (D48). */
+@Composable
+private fun GraphPanel(
+    ui: Libre3HomeUi,
+    onWindow: (Libre3GraphWindow) -> Unit,
+    wide: Boolean,
+    modifier: Modifier,
+) {
+    val window = Libre3GraphWindow(ui.graphSpan, if (ui.graphLive) null else ui.graphToMs)
+    var selected by remember { mutableStateOf<Libre3GraphPoint?>(null) }
+    val marked = selected?.takeIf { it.timestampMs in ui.graphFromMs..ui.graphToMs }
+    Column(modifier = modifier) {
+        Text(if (marked != null) graphMarker(marked, ui) else "", style = MaterialTheme.typography.labelLarge)
+        GlucoseGraph(
+            ui = ui,
+            window = window,
+            selected = selected,
+            onSelect = { selected = it },
+            onWindow = onWindow,
+            modifier = if (wide) Modifier.fillMaxWidth().weight(1f) else Modifier.fillMaxWidth().height(240.dp),
+        )
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(Libre3GraphSpan.H3, Libre3GraphSpan.H6, Libre3GraphSpan.H12, Libre3GraphSpan.H24)
+                .forEach { span ->
+                    FilterChip(
+                        selected = span == ui.graphSpan,
+                        onClick = {
+                            val next = Libre3GraphGeometry.pan(
+                                Libre3GraphWindow(span, window.endMs),
+                                0L,
+                                ui.nowMs,
+                                ui.oldestMs,
+                            )
+                            if (next != window) onWindow(next)
+                        },
+                        label = { Text(stringResource(R.string.graph_span_hours, span.ms / HOUR_MS)) },
+                    )
+                }
+        }
+        if (!ui.graphLive) {
+            TextButton(onClick = { onWindow(Libre3GraphWindow(ui.graphSpan, null)) }) {
+                Text(stringResource(R.string.graph_now))
+            }
+        }
+    }
+}
+
+@Composable
+private fun graphMarker(point: Libre3GraphPoint, ui: Libre3HomeUi): String {
+    // The configuration locale is observed. Locale.getDefault() is not.
+    val locale = LocalConfiguration.current.locales[0]
+    val clock = SimpleDateFormat("HH:mm", locale).apply { timeZone = TimeZone.getDefault() }
+    return stringResource(
+        R.string.graph_marker,
+        clock.format(Date(point.timestampMs)),
+        Libre3GlucoseFormat.format(point.glucoseMgdl, ui.unit, locale),
+        Libre3GlucoseFormat.label(ui.unit),
+    )
+}
+
 /** Glucose graph. The axis, grid and labels are drawn on a Canvas. */
 @Composable
-private fun GlucoseGraph(ui: Libre3HomeUi, modifier: Modifier) {
+private fun GlucoseGraph(
+    ui: Libre3HomeUi,
+    window: Libre3GraphWindow,
+    selected: Libre3GraphPoint?,
+    onSelect: (Libre3GraphPoint?) -> Unit,
+    onWindow: (Libre3GraphWindow) -> Unit,
+    modifier: Modifier,
+) {
     val measurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelSmall.copy(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     val gridColor = MaterialTheme.colorScheme.outlineVariant
     val dotColor = MaterialTheme.colorScheme.primary
+    val markColor = MaterialTheme.colorScheme.onSurfaceVariant
     val description = stringResource(R.string.graph_description)
-    Canvas(modifier.semantics { contentDescription = description }) {
-        val left = 44.dp.toPx()
-        val right = size.width - 16.dp.toPx()
+    val density = LocalDensity.current
+    val leftPx = with(density) { 44.dp.toPx() }
+    val insetPx = with(density) { 16.dp.toPx() }
+    var canvasWidth by remember { mutableFloatStateOf(0f) }
+    var dragPx by remember { mutableFloatStateOf(0f) }
+
+    // Gesture coroutines keep their first values. These states give the latest ones.
+    val currentUi by rememberUpdatedState(ui)
+    val currentWindow by rememberUpdatedState(window)
+    val currentSelected by rememberUpdatedState(selected)
+    val currentOnWindow by rememberUpdatedState(onWindow)
+
+    fun pointAt(x: Float): Libre3GraphPoint? {
+        val plotWidth = canvasWidth - leftPx - insetPx
+        val time = Libre3GraphGeometry.timeAt(x - leftPx, plotWidth, currentUi.graphFromMs, currentUi.graphToMs)
+        return Libre3GraphGeometry.nearest(currentUi.graph, time)
+    }
+
+    fun move(forward: Boolean) {
+        val u = currentUi
+        val current = currentSelected
+        val next = Libre3GraphGeometry.step(u.graph, current, forward) ?: return
+        if (current != null && next == current) {
+            // At an end of the readings. Scroll half a window instead.
+            val half = u.graphSpan.ms / 2
+            val moved = Libre3GraphGeometry.pan(currentWindow, if (forward) -half else half, u.nowMs, u.oldestMs)
+            if (moved != currentWindow) currentOnWindow(moved)
+        } else {
+            onSelect(next)
+        }
+    }
+
+    fun endDrag() {
+        val plotWidth = canvasWidth - leftPx - insetPx
+        val shift = dragPx
+        dragPx = 0f
+        if (plotWidth <= 0f) return
+        val u = currentUi
+        val current = currentWindow
+        // A positive drag moves back in time. Convert pixels to milliseconds.
+        val moved = Libre3GraphGeometry.pan(current, (shift / plotWidth * u.graphSpan.ms).toLong(), u.nowMs, u.oldestMs)
+        if (moved != current) currentOnWindow(moved)
+    }
+
+    Canvas(
+        modifier
+            // The plot width is needed by the gestures. Keep it in state.
+            .onSizeChanged { canvasWidth = it.width.toFloat() }
+            .semantics { contentDescription = description }
+            // Keys go before focusable. The keyboard moves the marker.
+            .onKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
+                when (event.key) {
+                    Key.DirectionLeft -> {
+                        move(forward = false)
+                        true
+                    }
+                    Key.DirectionRight -> {
+                        move(forward = true)
+                        true
+                    }
+                    else -> false
+                }
+            }
+            .focusable()
+            .pointerInput(Unit) {
+                detectTapGestures(onTap = { onSelect(pointAt(it.x)) })
+            }
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.first()
+                        // Only the mouse hovers. Touch moves belong to the drag.
+                        val hover = event.type == PointerEventType.Move || event.type == PointerEventType.Enter
+                        if (hover && change.type == PointerType.Mouse) onSelect(pointAt(change.position.x))
+                    }
+                }
+            }
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures(
+                    onDragStart = { dragPx = 0f },
+                    onDragEnd = { endDrag() },
+                    onDragCancel = { dragPx = 0f },
+                    onHorizontalDrag = { change, amount ->
+                        change.consume()
+                        dragPx += amount
+                    },
+                )
+            },
+    ) {
+        val left = leftPx
+        val right = size.width - insetPx
         val top = 8.dp.toPx()
         val bottom = size.height - 24.dp.toPx()
         val yMax = maxOf(Y_FLOOR_MGDL, (ui.graph.maxOfOrNull { it.glucoseMgdl } ?: 0) + 20.0)
@@ -262,12 +448,20 @@ private fun GlucoseGraph(ui: Libre3HomeUi, modifier: Modifier) {
             )
         }
 
-        ui.graph.forEach { point ->
-            drawCircle(
-                dotColor,
-                radius = 2.dp.toPx(),
-                center = Offset(x(point.timestampMs), y(point.glucoseMgdl.toDouble())),
-            )
+        // Points follow the finger while dragging. Clip them to the plot.
+        clipRect(left, top, right, bottom) {
+            ui.graph.forEach { point ->
+                drawCircle(
+                    dotColor,
+                    radius = 2.dp.toPx(),
+                    center = Offset(x(point.timestampMs) + dragPx, y(point.glucoseMgdl.toDouble())),
+                )
+            }
+        }
+
+        selected?.takeIf { it.timestampMs in ui.graphFromMs..ui.graphToMs }?.let { point ->
+            val lineX = x(point.timestampMs)
+            drawLine(markColor, Offset(lineX, top), Offset(lineX, bottom), strokeWidth = 1.dp.toPx())
         }
 
         if (ui.graphToMs > ui.graphFromMs) {
