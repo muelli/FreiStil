@@ -39,4 +39,6 @@
     <string name="scan_error_link_lost">The phone lost the sensor. Hold the phone still and scan again.</string>
     <string name="scan_error_storage">The phone could not store the sensor data. Nothing was sent to the sensor.</string>
     <string name="back">Back</string>
+    <string name="settings_unit">Glucose unit</string>
+    <string name="settings_log_level">Log level</string>
 </resources>
