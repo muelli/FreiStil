@@ -19,17 +19,21 @@ class Libre3HomeModel(
      *
      * It reads the store, so call it off the main thread.
      */
-    fun current(nowMs: Long): Libre3HomeUi {
+    fun current(nowMs: Long, window: Libre3GraphWindow = Libre3GraphWindow.LIVE_12H): Libre3HomeUi {
         val sensor = hasSensor()
         val phase = warmup()
         val glucoseUnit = unit()
         val lang = locale()
+        val end = window.endMs?.coerceAtMost(nowMs) ?: nowMs
         val newest = if (sensor) reader.newest() else null
         val history = if (sensor) {
-            reader.since(nowMs - Libre3HomeStateMapper.GRAPH_SPAN_MS)
+            reader.between(end - window.span.ms, end)
         } else {
             emptyList()
         }
-        return Libre3HomeStateMapper.map(sensor, phase, newest, history, nowMs, glucoseUnit, lang)
+        val oldest = if (sensor) reader.oldestTimestampMs() else null
+        return Libre3HomeStateMapper.map(
+            sensor, phase, newest, history, nowMs, glucoseUnit, lang, window, oldest,
+        )
     }
 }

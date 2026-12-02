@@ -11,7 +11,7 @@ object Libre3HomeStateMapper {
     // PLAN WP12: hide the number after 6 minutes without data.
     const val STALE_AFTER_MS = 6 * 60_000L
 
-    // Graph span, decided by the lead for WP12.
+    // Default graph span, decided by the lead for WP12.
     const val GRAPH_SPAN_MS = 12 * 60 * 60_000L
 
     fun map(
@@ -22,6 +22,8 @@ object Libre3HomeStateMapper {
         nowMs: Long,
         unit: Libre3GlucoseUnit,
         locale: Locale,
+        window: Libre3GraphWindow = Libre3GraphWindow.LIVE_12H,
+        oldestMs: Long? = null,
     ): Libre3HomeUi {
         val ageMs = newest?.let { nowMs - it.timestampMs }
         val stale = ageMs == null || ageMs >= STALE_AFTER_MS
@@ -39,10 +41,11 @@ object Libre3HomeStateMapper {
             null
         }
 
-        val graphFromMs = nowMs - GRAPH_SPAN_MS
+        val graphToMs = window.endMs?.coerceAtMost(nowMs) ?: nowMs
+        val graphFromMs = graphToMs - window.span.ms
         val graph = if (hasSensor) {
             history
-                .filter { it.timestampMs in graphFromMs..nowMs }
+                .filter { it.timestampMs in graphFromMs..graphToMs }
                 .sortedBy { it.timestampMs }
                 .map { Libre3GraphPoint(it.timestampMs, it.glucoseMgdl) }
         } else {
@@ -60,7 +63,11 @@ object Libre3HomeStateMapper {
             warmupRemainingMinutes = warmupRemainingMinutes,
             graph = graph,
             graphFromMs = graphFromMs,
-            graphToMs = nowMs,
+            graphToMs = graphToMs,
+            graphSpan = window.span,
+            graphLive = window.endMs == null,
+            oldestMs = oldestMs,
+            nowMs = nowMs,
         )
     }
 
