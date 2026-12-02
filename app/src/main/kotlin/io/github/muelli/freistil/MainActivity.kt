@@ -2,7 +2,9 @@
 package io.github.muelli.freistil
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -16,6 +18,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import io.github.muelli.freistil.export.Libre3CsvExport
+import io.github.muelli.freistil.export.Libre3LogExport
 import io.github.muelli.freistil.keymaterial.ImportScreen
 import io.github.muelli.freistil.keymaterial.Libre3ImportFlow
 import io.github.muelli.freistil.keymaterial.Libre3KeyMaterialFolders
@@ -23,6 +27,7 @@ import io.github.muelli.freistil.keymaterial.Libre3KeyMaterialImporter
 import io.github.muelli.freistil.keymaterial.Libre3KeyMaterialInstaller
 import io.github.muelli.freistil.keymaterial.Libre3KeyMaterialManifest
 import io.github.muelli.freistil.keymaterial.Libre3KeyMaterialState
+import io.github.muelli.freistil.log.Libre3AndroidLogSink
 import io.github.muelli.freistil.protocol.Libre3Log
 import io.github.muelli.freistil.protocol.Libre3WarmupState.Phase
 import io.github.muelli.freistil.protocol.crypto.Libre3KeyMaterialCheck
@@ -47,7 +52,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FilterOutputStream
+import java.io.OutputStream
 import java.util.Locale
+import java.util.TimeZone
 
 // Placeholder until the first read of the store.
 private val NO_SENSOR = Libre3HomeUi(
@@ -97,6 +106,29 @@ class MainActivity : ComponentActivity() {
     private val filePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             lifecycleScope.launch(Dispatchers.IO) { importFlow.import { contentResolver.openInputStream(uri) } }
+        }
+    }
+
+    // A cancelled save picker gives no Uri. Then nothing is written and no message shows.
+    private val csvPicker = registerForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if (uri != null) {
+            exportTo(uri, "readings", "rows", R.string.export_readings_done) { out ->
+                val rows = Libre3StoreFactory.exportSource(applicationContext).all()
+                out.bufferedWriter(Charsets.UTF_8).use { Libre3CsvExport.write(rows, it, TimeZone.getDefault()) }
+                rows.size.toLong()
+            }
+        }
+    }
+
+    private val logPicker = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        if (uri != null) {
+            exportTo(uri, "log", "bytes", R.string.export_log_done) { out ->
+                val folder = Libre3AndroidLogSink.folder(this)
+                // The older file goes first. The lines then stay in order.
+                val files = listOf(Libre3AndroidLogSink.OLD_FILE_NAME, Libre3AndroidLogSink.FILE_NAME)
+                    .map { File(folder, it) }
+                CountingStream(out).use { Libre3LogExport.write(files, it); it.count }
+            }
         }
     }
 
@@ -253,8 +285,52 @@ class MainActivity : ComponentActivity() {
                         importFrom = Screen.SETTINGS
                         openImport()
                     }) else null,
+                    onExportReadings = {
+                        csvPicker.launch(Libre3CsvExport.fileName(System.currentTimeMillis(), TimeZone.getDefault()))
+                    },
+                    onExportLog = {
+                        logPicker.launch(Libre3LogExport.fileName(System.currentTimeMillis(), TimeZone.getDefault()))
+                    },
                 )
             }
+        }
+    }
+
+    // Runs one export off the main thread. A Toast then shows the result.
+    private fun exportTo(uri: Uri, label: String, unit: String, doneText: Int, write: (OutputStream) -> Long) {
+        lifecycleScope.launch(Dispatchers.IO) {
+            val count = try {
+                val out = contentResolver.openOutputStream(uri)
+                if (out == null) null else write(out)
+            } catch (e: Exception) {
+                // The message can hold the Uri. Only the class name is logged.
+                Libre3Log.i("Export of $label failed: ${e.javaClass.simpleName}")
+                null
+            }
+            val text = if (count != null) {
+                Libre3Log.i("Export of $label finished, $unit=$count")
+                doneText
+            } else {
+                R.string.export_failed
+            }
+            withContext(Dispatchers.Main) {
+                Toast.makeText(this@MainActivity, text, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    // Counts the bytes that pass through, for the log line.
+    private class CountingStream(out: OutputStream) : FilterOutputStream(out) {
+        var count = 0L
+
+        override fun write(b: Int) {
+            out.write(b)
+            count++
+        }
+
+        override fun write(b: ByteArray, off: Int, len: Int) {
+            out.write(b, off, len)
+            count += len
         }
     }
 

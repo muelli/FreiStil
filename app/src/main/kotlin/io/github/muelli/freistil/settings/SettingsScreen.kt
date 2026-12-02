@@ -42,6 +42,8 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     keyMaterial: Libre3KeyMaterialState? = null,
     onImport: (() -> Unit)? = null,
+    onExportReadings: (() -> Unit)? = null,
+    onExportLog: (() -> Unit)? = null,
 ) {
     Surface(modifier = modifier.fillMaxSize()) {
         Column(
@@ -66,6 +68,9 @@ fun SettingsScreen(
                 )
             }
             keyMaterial?.let { KeyMaterialSection(it, onImport) }
+            if (onExportReadings != null || onExportLog != null) {
+                ExportSection(onExportReadings, onExportLog)
+            }
         }
     }
 }
@@ -81,6 +86,18 @@ private fun KeyMaterialSection(state: Libre3KeyMaterialState, onImport: (() -> U
     Text(stringResource(text), style = MaterialTheme.typography.bodyLarge)
     if (onImport != null) {
         OutlinedButton(onClick = onImport) { Text(stringResource(R.string.import_key_material)) }
+    }
+}
+
+// Each button shows only when its action is set.
+@Composable
+private fun ExportSection(onReadings: (() -> Unit)?, onLog: (() -> Unit)?) {
+    Text(stringResource(R.string.settings_export), style = MaterialTheme.typography.titleMedium)
+    if (onReadings != null) {
+        OutlinedButton(onClick = onReadings) { Text(stringResource(R.string.export_readings)) }
+    }
+    if (onLog != null) {
+        OutlinedButton(onClick = onLog) { Text(stringResource(R.string.export_log)) }
     }
 }
 
