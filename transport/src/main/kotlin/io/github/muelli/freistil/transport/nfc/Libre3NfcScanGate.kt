@@ -22,8 +22,11 @@ sealed interface Libre3NfcScanOutcome {
     /** The sensor was read and stored. */
     data class Stored(val result: Libre3NfcScanResult) : Libre3NfcScanOutcome
 
-    /** The scan failed. [wrongReceiverId] is true when the sensor sent code B1. */
-    data class Failed(val failure: Libre3NfcFailure, val wrongReceiverId: Boolean) : Libre3NfcScanOutcome
+    /**
+     * The scan failed. [sensorCode] is the code of an activation error answer
+     * (Libre3NfcRefusal.errorCode), else null.
+     */
+    data class Failed(val failure: Libre3NfcFailure, val sensorCode: Int?) : Libre3NfcScanOutcome
 }
 
 /**
@@ -58,13 +61,13 @@ class Libre3NfcScanGate(private val session: Libre3NfcSession) {
         }
         if (tag == null) {
             busy.set(false)
-            return Libre3NfcScanOutcome.Failed(Libre3NfcFailure.NOT_A_LIBRE3_SENSOR, false)
+            return Libre3NfcScanOutcome.Failed(Libre3NfcFailure.NOT_A_LIBRE3_SENSOR, null)
         }
-        var wrongId = false
+        var sensorCode: Int? = null
         return try {
             val result = session.scan { frame ->
                 val answer = tag.transceive(frame)
-                if (Libre3NfcRefusal.isWrongReceiverId(answer)) wrongId = true
+                Libre3NfcRefusal.errorCode(answer)?.let { sensorCode = it }
                 Libre3NfcCommands.checkAnswerFlag(answer)
             }
             finished.set(true)
@@ -73,11 +76,11 @@ class Libre3NfcScanGate(private val session: Libre3NfcSession) {
             // The message is for the log and for support, never for the screen.
             Libre3Log.e("${Libre3LogMarkers.ERROR}: NFC scan failed, ${e.message}")
             busy.set(false)
-            Libre3NfcScanOutcome.Failed(e.failure, wrongId)
+            Libre3NfcScanOutcome.Failed(e.failure, sensorCode)
         } catch (e: Exception) {
             Libre3Log.e("${Libre3LogMarkers.ERROR}: NFC link failed, ${e.javaClass.simpleName}")
             busy.set(false)
-            Libre3NfcScanOutcome.Failed(Libre3NfcFailure.LINK_LOST, false)
+            Libre3NfcScanOutcome.Failed(Libre3NfcFailure.LINK_LOST, null)
         }
     }
 }
