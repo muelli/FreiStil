@@ -4,7 +4,12 @@ package io.github.muelli.freistil.store
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import androidx.room.Room
 import io.github.muelli.freistil.protocol.identity.Libre3SensorStore
+import io.github.muelli.freistil.store.readings.Libre3ReadingRepository
+import io.github.muelli.freistil.store.readings.Libre3ReadingsDataWatcher
+import io.github.muelli.freistil.store.readings.Libre3ReadingsDatabase
+import io.github.muelli.freistil.store.readings.Libre3StoreBackfillState
 import java.security.KeyStore
 import java.util.Base64
 import javax.crypto.Cipher
@@ -66,6 +71,32 @@ class Libre3KeystoreCipher(private val alias: String = DEFAULT_ALIAS) : Libre3Va
 /** Builds the sensor store of the app: the base file name, every string encrypted with the Keystore. */
 object Libre3StoreFactory {
     val FILE_NAME: String = Libre3SensorStore.prefsFileName()
+    const val READINGS_DB = "freistil-readings.db"
+    const val BACKFILL_FILE = "freistil_backfill"
+
+    @Volatile
+    private var readingsDb: Libre3ReadingsDatabase? = null
+
+    // One database per process. It uses the application context only.
+    private fun readingsDatabase(context: Context): Libre3ReadingsDatabase =
+        readingsDb ?: synchronized(this) {
+            readingsDb ?: Room.databaseBuilder(
+                context.applicationContext,
+                Libre3ReadingsDatabase::class.java,
+                READINGS_DB,
+            ).build().also { readingsDb = it }
+        }
+
     fun sensorStore(context: Context, cipher: Libre3ValueCipher = Libre3KeystoreCipher()): Libre3SensorStore =
         Libre3SensorStore(Libre3EncryptedPrefs(Libre3SensorPrefsAndroid(context, FILE_NAME), cipher))
+
+    /** Stores every record of the driver. Room stays inside this module. */
+    fun readingsDataWatcher(context: Context): Libre3ReadingsDataWatcher =
+        Libre3ReadingsDataWatcher(Libre3ReadingRepository(readingsDatabase(context).readings()))
+
+    fun backfillState(context: Context, cipher: Libre3ValueCipher = Libre3KeystoreCipher()): Libre3StoreBackfillState =
+        Libre3StoreBackfillState(
+            readingsDatabase(context).readings(),
+            Libre3EncryptedPrefs(Libre3SensorPrefsAndroid(context, BACKFILL_FILE), cipher),
+        )
 }

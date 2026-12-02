@@ -4,4 +4,12 @@
     <string name="app_name" translatable="false">FreiStil</string>
     <string name="no_sensor">No sensor connected</string>
     <string name="safety_notice">Not a medical device. Do not make treatment decisions from this app. It has no alarms.</string>
+    <string name="notification_channel_sensor">Sensor connection</string>
+    <string name="sensor_state_idle">Not connected</string>
+    <string name="sensor_state_pairing">Pairing</string>
+    <string name="sensor_state_connecting">Connecting</string>
+    <string name="sensor_state_reconnecting">Reconnecting</string>
+    <string name="sensor_state_warming">Sensor warming up</string>
+    <string name="sensor_state_ready">Receiving data</string>
+    <string name="sensor_state_failed">Connection failed</string>
 </resources>

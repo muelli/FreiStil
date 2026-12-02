@@ -1,0 +1,40 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+package io.github.muelli.freistil.service
+
+import android.content.Context
+import io.github.muelli.freistil.protocol.Libre3CgmDriver
+import io.github.muelli.freistil.protocol.Libre3CgmDriverReal
+import io.github.muelli.freistil.protocol.session.Libre3PairingBlocks
+import io.github.muelli.freistil.store.Libre3StoreFactory
+
+/** What the service needs. Tests give a fake. */
+interface Libre3ServiceGraph {
+    fun driver(context: Context): Libre3CgmDriver
+    fun storedSensorAddress(context: Context): String?
+}
+
+/** The real graph: one driver per process, with the store attached. */
+object Libre3AppGraph : Libre3ServiceGraph {
+
+    @Volatile
+    private var instance: Libre3CgmDriverReal? = null
+
+    // A driver that was shut down cannot open a session again. Build a new one then.
+    override fun driver(context: Context): Libre3CgmDriver = synchronized(this) {
+        instance?.takeUnless { it.isShutDown() } ?: build(context).also { instance = it }
+    }
+
+    override fun storedSensorAddress(context: Context): String? =
+        Libre3StoreFactory.sensorStore(context).loadIdentity()?.bleAddress
+
+    private fun build(context: Context): Libre3CgmDriverReal {
+        val appContext = context.applicationContext
+        val driver = Libre3CgmDriverReal(
+            Libre3PairingBlocks.factory(),
+            backfillState = Libre3StoreFactory.backfillState(appContext),
+        )
+        driver.attach(Libre3AndroidPlatform(appContext))
+        driver.addDataWatcher(Libre3StoreFactory.readingsDataWatcher(appContext))
+        return driver
+    }
+}
