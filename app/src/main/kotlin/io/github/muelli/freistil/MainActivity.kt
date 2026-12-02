@@ -3,12 +3,41 @@ package io.github.muelli.freistil
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import io.github.muelli.freistil.protocol.Libre3Log
 import io.github.muelli.freistil.protocol.Libre3WarmupState.Phase
+import io.github.muelli.freistil.protocol.crypto.Libre3KeyMaterialCheck
+import io.github.muelli.freistil.protocol.nfc.Libre3NfcSession
+import io.github.muelli.freistil.scan.Libre3ScanFlow
+import io.github.muelli.freistil.scan.Libre3ScanState
+import io.github.muelli.freistil.scan.ScanScreen
+import io.github.muelli.freistil.service.Libre3LiveState
+import io.github.muelli.freistil.service.Libre3SensorService
+import io.github.muelli.freistil.settings.Libre3Settings
+import io.github.muelli.freistil.settings.SettingsScreen
+import io.github.muelli.freistil.store.Libre3StoreFactory
+import io.github.muelli.freistil.transport.nfc.Libre3NfcReader
+import io.github.muelli.freistil.transport.nfc.Libre3NfcScanGate
 import io.github.muelli.freistil.ui.Libre3GlucoseUnit
+import io.github.muelli.freistil.ui.Libre3HomeModel
 import io.github.muelli.freistil.ui.Libre3HomeUi
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import java.util.Locale
 
-// Placeholder until a later package loads the stored sensor and its readings.
+// Placeholder until the first read of the store.
 private val NO_SENSOR = Libre3HomeUi(
     hasSensor = false,
     phase = Phase.IDLE,
@@ -23,9 +52,165 @@ private val NO_SENSOR = Libre3HomeUi(
     graphToMs = 0L,
 )
 
+// Refresh interval of the home screen. Decided by the lead for WP12.
+private const val REFRESH_MS = 15_000L
+
+private enum class Screen { HOME, SCAN, SETTINGS }
+
 class MainActivity : ComponentActivity() {
+
+    private val settings by lazy { Libre3Settings(this) }
+
+    private val permissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { startServiceIfReady() }
+
+    private var scanFlow = newScanFlow()
+    private var scanState by mutableStateOf<Libre3ScanState>(Libre3ScanState.Waiting)
+
+    private val reader by lazy {
+        Libre3NfcReader(
+            Libre3NfcScanGate(
+                Libre3NfcSession(
+                    store = { Libre3StoreFactory.sensorStore(applicationContext) },
+                    veto = { serial -> scanFlow.veto(serial) },
+                ),
+            ),
+        )
+    }
+
+    // The reader is built only after the scan screen was opened once.
+    private var readerUsed = false
+
+    // The screen as shown, for the pause and resume callbacks.
+    private var shownScreen = Screen.HOME
+
+    private val homeModel by lazy {
+        Libre3HomeModel(
+            reader = Libre3StoreFactory.readingsReader(applicationContext),
+            hasSensor = { Libre3SensorService.graph.storedSensorAddress(applicationContext) != null },
+            warmup = { Libre3LiveState.warmup.value },
+            unit = { settings.unit },
+            locale = { Locale.getDefault() },
+        )
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { FreiStilTheme { HomeScreen(NO_SENSOR) } }
+        setContent { FreiStilTheme { MainContent() } }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val missing = Libre3Permissions.missing(this)
+        if (missing.isEmpty()) {
+            startServiceIfReady()
+        } else {
+            permissionLauncher.launch(missing.toTypedArray())
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (readerUsed && shownScreen == Screen.SCAN && scanFlow.state.readerOn) {
+            enableReader()
+        }
+    }
+
+    override fun onPause() {
+        if (readerUsed) reader.disable(this)
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        if (readerUsed) reader.shutdown()
+        super.onDestroy()
+    }
+
+    @Composable
+    private fun MainContent() {
+        var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
+        SideEffect { shownScreen = screen }
+        var unit by remember { mutableStateOf(settings.unit) }
+        var logLevel by remember { mutableStateOf(settings.logLevel) }
+        val warmup by Libre3LiveState.warmup.collectAsState()
+        var ui by remember { mutableStateOf(NO_SENSOR) }
+
+        // The store is read only while the home screen is shown.
+        if (screen == Screen.HOME) {
+            LaunchedEffect(warmup, unit) {
+                while (true) {
+                    ui = withContext(Dispatchers.IO) { homeModel.current(System.currentTimeMillis()) }
+                    delay(REFRESH_MS)
+                }
+            }
+        }
+
+        val back: () -> Unit = {
+            if (screen == Screen.SCAN) leaveScan()
+            screen = Screen.HOME
+        }
+        // On the home screen the system handles back.
+        BackHandler(enabled = screen != Screen.HOME) { back() }
+
+        when (screen) {
+            Screen.HOME -> HomeScreen(
+                ui,
+                onScan = {
+                    openScan()
+                    screen = Screen.SCAN
+                },
+                onSettings = { screen = Screen.SETTINGS },
+            )
+            Screen.SCAN -> ScanScreen(scanState, onBack = back)
+            Screen.SETTINGS -> SettingsScreen(
+                unit = unit,
+                logLevel = logLevel,
+                onUnit = {
+                    settings.unit = it
+                    unit = it
+                },
+                onLogLevel = {
+                    settings.logLevel = it
+                    Libre3Log.minLevel = it
+                    logLevel = it
+                },
+                onBack = { screen = Screen.HOME },
+            )
+        }
+    }
+
+    private fun newScanFlow() = Libre3ScanFlow { Libre3KeyMaterialCheck.firstPairAvailable() }
+
+    private fun openScan() {
+        scanFlow = newScanFlow()
+        scanState = scanFlow.start(nfcOn = true)
+        readerUsed = true
+        if (scanState.readerOn) enableReader()
+    }
+
+    private fun enableReader() {
+        if (!scanFlow.state.readerOn) return
+        val on = reader.enable(
+            this,
+            onResult = {
+                scanState = scanFlow.onStored()
+                startServiceIfReady()
+            },
+            onError = { failure, code -> scanState = scanFlow.onFailed(failure, code) },
+        )
+        if (!on) scanState = scanFlow.start(nfcOn = false)
+    }
+
+    private fun leaveScan() {
+        if (readerUsed) reader.disable(this)
+    }
+
+    private fun startServiceIfReady() {
+        if (Libre3Permissions.missing(this).isEmpty() &&
+            Libre3SensorService.graph.storedSensorAddress(this) != null
+        ) {
+            Libre3SensorService.start(this)
+        }
     }
 }
