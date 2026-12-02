@@ -23,6 +23,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Modifier
 import io.github.muelli.freistil.export.Libre3CsvExport
 import io.github.muelli.freistil.export.Libre3LogExport
 import io.github.muelli.freistil.keymaterial.ImportScreen
@@ -312,68 +318,77 @@ class MainActivity : ComponentActivity() {
         // On the home screen the system handles back.
         BackHandler(enabled = screen != Screen.HOME) { back() }
 
-        when (screen) {
-            Screen.HOME -> HomeScreen(
-                ui,
-                onScan = {
-                    openScan()
-                    screen = Screen.SCAN
-                },
-                onSettings = { screen = Screen.SETTINGS },
-                // The copy shows the new window at once. The store answers later.
-                onWindow = {
-                    span = it.span
-                    endMs = it.endMs
-                    val to = it.endMs ?: ui.nowMs
-                    ui = ui.copy(
-                        graphSpan = it.span,
-                        graphLive = it.endMs == null,
-                        graphFromMs = to - it.span.ms,
-                        graphToMs = to,
-                    )
-                },
-            )
-            Screen.SCAN -> ScanScreen(
-                scanState,
-                onBack = back,
-                onImport = if (Libre3KeyMaterialInstaller.importAvailable) ({
-                    leaveScan()
-                    importFrom = Screen.HOME
-                    openImport()
-                }) else null,
-            )
-            Screen.IMPORT -> ImportScreen(
-                state = importState,
-                onChoose = { filePicker.launch(ZIP_TYPES) },
-                onRestart = { restartApp() },
-                onBack = back,
-            )
-            Screen.SETTINGS -> {
-                // Read the folder once per visit, not on every redraw.
-                val keyMaterial = remember { Libre3KeyMaterialInstaller.state(this) }
-                SettingsScreen(
-                    unit = unit,
-                    logLevel = logLevel,
-                    onUnit = {
-                        settings.unit = it
-                        // The widget shows the unit too. Redraw it after the new unit is saved.
-                        Libre3WidgetUpdater.requestUpdate(this)
-                        unit = it
+        // targetSdk 35 draws edge to edge.
+        // The padding keeps content off the system bars.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .safeDrawingPadding(),
+        ) {
+            when (screen) {
+                Screen.HOME -> HomeScreen(
+                    ui,
+                    onScan = {
+                        openScan()
+                        screen = Screen.SCAN
                     },
-                    onLogLevel = {
-                        settings.logLevel = it
-                        Libre3Log.minLevel = it
-                        logLevel = it
+                    onSettings = { screen = Screen.SETTINGS },
+                    // The copy shows the new window at once. The store answers later.
+                    onWindow = {
+                        span = it.span
+                        endMs = it.endMs
+                        val to = it.endMs ?: ui.nowMs
+                        ui = ui.copy(
+                            graphSpan = it.span,
+                            graphLive = it.endMs == null,
+                            graphFromMs = to - it.span.ms,
+                            graphToMs = to,
+                        )
                     },
-                    onBack = { screen = Screen.HOME },
-                    keyMaterial = keyMaterial,
+                )
+                Screen.SCAN -> ScanScreen(
+                    scanState,
+                    onBack = back,
                     onImport = if (Libre3KeyMaterialInstaller.importAvailable) ({
-                        importFrom = Screen.SETTINGS
+                        leaveScan()
+                        importFrom = Screen.HOME
                         openImport()
                     }) else null,
-                    onExportReadings = { exportReadings() },
-                    onExportLog = { exportLog() },
                 )
+                Screen.IMPORT -> ImportScreen(
+                    state = importState,
+                    onChoose = { filePicker.launch(ZIP_TYPES) },
+                    onRestart = { restartApp() },
+                    onBack = back,
+                )
+                Screen.SETTINGS -> {
+                    // Read the folder once per visit, not on every redraw.
+                    val keyMaterial = remember { Libre3KeyMaterialInstaller.state(this@MainActivity) }
+                    SettingsScreen(
+                        unit = unit,
+                        logLevel = logLevel,
+                        onUnit = {
+                            settings.unit = it
+                            // The widget shows the unit too. Redraw it after the new unit is saved.
+                            Libre3WidgetUpdater.requestUpdate(this@MainActivity)
+                            unit = it
+                        },
+                        onLogLevel = {
+                            settings.logLevel = it
+                            Libre3Log.minLevel = it
+                            logLevel = it
+                        },
+                        onBack = { screen = Screen.HOME },
+                        keyMaterial = keyMaterial,
+                        onImport = if (Libre3KeyMaterialInstaller.importAvailable) ({
+                            importFrom = Screen.SETTINGS
+                            openImport()
+                        }) else null,
+                        onExportReadings = { exportReadings() },
+                        onExportLog = { exportLog() },
+                    )
+                }
             }
         }
     }
