@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Written by the lead before the implementation (WP8, rule 3). Read-only for the implementing worker.
 // Tag answers: LibreCRKit@a86b92f captured frames, as used by the ported Libre3NfcSessionTest
-// (protocol/src/test/.../nfc/Libre3NfcSessionTest.kt lines 21-29).
+// (protocol/src/test/.../nfc/Libre3NfcSessionTest.kt lines 21-29). Error answer 00 A5 01 B1:
+// LibreCRDroid@30b9091:protocol/src/test/kotlin/re/abbot/librecr/protocol/NfcActivationModelsTest.kt:22-26 (WP8b, D47).
 package io.github.muelli.freistil.transport.nfc
 
 import com.google.common.truth.Truth.assertThat
@@ -65,29 +66,29 @@ class Libre3NfcScanGateTest {
     }
 
     @Test
-    fun aWrongReceiverIdIsReportedAndTheGateOpensAgain() {
-        val outcome = gate.handle(FakeTag(RUNNING_SENSOR, "01b1"))
-        assertThat(outcome).isEqualTo(Libre3NfcScanOutcome.Failed(Libre3NfcFailure.SENSOR_REFUSED, wrongReceiverId = true))
+    fun anErrorAnswerReportsItsCodeAndTheGateOpensAgain() {
+        val outcome = gate.handle(FakeTag(RUNNING_SENSOR, "00a501b1"))
+        assertThat(outcome).isEqualTo(Libre3NfcScanOutcome.Failed(Libre3NfcFailure.SENSOR_REFUSED, sensorCode = 0xB1))
         assertThat(store.saveCount).isEqualTo(0)
         assertThat(gate.handle(FakeTag(RUNNING_SENSOR, TAKEOVER_ANSWER))).isInstanceOf(Libre3NfcScanOutcome.Stored::class.java)
     }
 
     @Test
-    fun anotherRefusalIsNotAWrongReceiverId() {
+    fun aRefusalByTheAnswerFlagHasNoSensorCode() {
         val outcome = gate.handle(FakeTag(RUNNING_SENSOR, "010f"))
-        assertThat(outcome).isEqualTo(Libre3NfcScanOutcome.Failed(Libre3NfcFailure.SENSOR_REFUSED, wrongReceiverId = false))
+        assertThat(outcome).isEqualTo(Libre3NfcScanOutcome.Failed(Libre3NfcFailure.SENSOR_REFUSED, sensorCode = null))
     }
 
     @Test
     fun aTagThatIsNotNfcVIsNotALibre3Sensor() {
-        assertThat(gate.handle(null)).isEqualTo(Libre3NfcScanOutcome.Failed(Libre3NfcFailure.NOT_A_LIBRE3_SENSOR, wrongReceiverId = false))
+        assertThat(gate.handle(null)).isEqualTo(Libre3NfcScanOutcome.Failed(Libre3NfcFailure.NOT_A_LIBRE3_SENSOR, sensorCode = null))
         assertThat(gate.handle(FakeTag(RUNNING_SENSOR, TAKEOVER_ANSWER))).isInstanceOf(Libre3NfcScanOutcome.Stored::class.java)
     }
 
     @Test
     fun aBrokenLinkIsLinkLost() {
         val broken = Libre3NfcTransceiver { throw java.io.IOException("tag lost") }
-        assertThat(gate.handle(broken)).isEqualTo(Libre3NfcScanOutcome.Failed(Libre3NfcFailure.LINK_LOST, wrongReceiverId = false))
+        assertThat(gate.handle(broken)).isEqualTo(Libre3NfcScanOutcome.Failed(Libre3NfcFailure.LINK_LOST, sensorCode = null))
     }
 
     @Test
