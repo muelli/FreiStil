@@ -3,10 +3,22 @@ package io.github.muelli.freistil.keymaterial
 
 import android.content.Context
 import io.github.muelli.freistil.protocol.crypto.Libre3KeyMaterial
+import java.io.File
 
 /** Installs the import folder as the key-material source. Runs before any session (D35). */
 object Libre3KeyMaterialInstaller {
+    /** The user imports the material from a ZIP file. */
+    val importAvailable: Boolean = true
+
     fun install(context: Context) {
         Libre3KeyMaterial.source = Libre3FileKeyMaterialSource(Libre3KeyMaterialFolders.importFolder(context))
+    }
+
+    /** Imported only when every expected file is in the import folder. */
+    fun state(context: Context): Libre3KeyMaterialState {
+        val folder = Libre3KeyMaterialFolders.importFolder(context)
+        val names = Libre3KeyMaterialManifest.load(context.assets).names
+        val complete = names.all { File(folder, it).isFile }
+        return if (complete) Libre3KeyMaterialState.IMPORTED else Libre3KeyMaterialState.MISSING
     }
 }

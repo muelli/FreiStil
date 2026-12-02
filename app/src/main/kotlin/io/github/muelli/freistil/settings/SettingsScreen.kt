@@ -13,6 +13,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -25,6 +26,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.muelli.freistil.R
+import io.github.muelli.freistil.keymaterial.Libre3KeyMaterialState
 import io.github.muelli.freistil.protocol.Libre3LogLevel
 import io.github.muelli.freistil.ui.Libre3GlucoseFormat
 import io.github.muelli.freistil.ui.Libre3GlucoseUnit
@@ -38,6 +40,8 @@ fun SettingsScreen(
     onLogLevel: (Libre3LogLevel) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    keyMaterial: Libre3KeyMaterialState? = null,
+    onImport: (() -> Unit)? = null,
 ) {
     Surface(modifier = modifier.fillMaxSize()) {
         Column(
@@ -61,7 +65,22 @@ fun SettingsScreen(
                     onClick = { onLogLevel(level) },
                 )
             }
+            keyMaterial?.let { KeyMaterialSection(it, onImport) }
         }
+    }
+}
+
+@Composable
+private fun KeyMaterialSection(state: Libre3KeyMaterialState, onImport: (() -> Unit)?) {
+    Text(stringResource(R.string.settings_key_material), style = MaterialTheme.typography.titleMedium)
+    val text = when (state) {
+        Libre3KeyMaterialState.BUNDLED -> R.string.settings_key_material_bundled
+        Libre3KeyMaterialState.IMPORTED -> R.string.import_state_imported
+        Libre3KeyMaterialState.MISSING -> R.string.import_state_missing
+    }
+    Text(stringResource(text), style = MaterialTheme.typography.bodyLarge)
+    if (onImport != null) {
+        OutlinedButton(onClick = onImport) { Text(stringResource(R.string.import_key_material)) }
     }
 }
 

@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +30,7 @@ fun ScanScreen(
     state: Libre3ScanState,
     modifier: Modifier = Modifier,
     onBack: () -> Unit = {},
+    onImport: (() -> Unit)? = null,
 ) {
     val error = state is Libre3ScanState.Failed || state == Libre3ScanState.KeyMaterialMissing
     val stateColor = if (error) {
@@ -45,6 +47,9 @@ fun ScanScreen(
             Text(stringResource(R.string.scan_warning_new), style = MaterialTheme.typography.bodyLarge)
             Text(stringResource(R.string.scan_warning_takeover), style = MaterialTheme.typography.bodyLarge)
             Text(stateText(state), style = MaterialTheme.typography.titleMedium, color = stateColor)
+            if (state == Libre3ScanState.KeyMaterialMissing && onImport != null) {
+                OutlinedButton(onClick = onImport) { Text(stringResource(R.string.import_key_material)) }
+            }
         }
     }
 }

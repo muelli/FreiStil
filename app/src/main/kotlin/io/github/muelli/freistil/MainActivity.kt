@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.muelli.freistil
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -15,6 +16,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import io.github.muelli.freistil.keymaterial.ImportScreen
+import io.github.muelli.freistil.keymaterial.Libre3ImportFlow
+import io.github.muelli.freistil.keymaterial.Libre3KeyMaterialFolders
+import io.github.muelli.freistil.keymaterial.Libre3KeyMaterialImporter
+import io.github.muelli.freistil.keymaterial.Libre3KeyMaterialInstaller
+import io.github.muelli.freistil.keymaterial.Libre3KeyMaterialManifest
+import io.github.muelli.freistil.keymaterial.Libre3KeyMaterialState
 import io.github.muelli.freistil.protocol.Libre3Log
 import io.github.muelli.freistil.protocol.Libre3WarmupState.Phase
 import io.github.muelli.freistil.protocol.crypto.Libre3KeyMaterialCheck
@@ -34,8 +42,10 @@ import io.github.muelli.freistil.ui.Libre3GraphSpan
 import io.github.muelli.freistil.ui.Libre3GraphWindow
 import io.github.muelli.freistil.ui.Libre3HomeModel
 import io.github.muelli.freistil.ui.Libre3HomeUi
+import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 
@@ -57,7 +67,10 @@ private val NO_SENSOR = Libre3HomeUi(
 // Refresh interval of the home screen. Decided by the lead for WP12.
 private const val REFRESH_MS = 15_000L
 
-private enum class Screen { HOME, SCAN, SETTINGS }
+private enum class Screen { HOME, SCAN, SETTINGS, IMPORT }
+
+// The system picker shows these types. Some file managers label a ZIP as one of them.
+private val ZIP_TYPES = arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")
 
 class MainActivity : ComponentActivity() {
 
@@ -69,6 +82,23 @@ class MainActivity : ComponentActivity() {
 
     private var scanFlow = newScanFlow()
     private var scanState by mutableStateOf<Libre3ScanState>(Libre3ScanState.Waiting)
+
+    private val importFlow by lazy {
+        Libre3ImportFlow(
+            importZip = {
+                val manifest = Libre3KeyMaterialManifest.load(assets)
+                Libre3KeyMaterialImporter(manifest, Libre3KeyMaterialFolders.importFolder(this)).import(it)
+            },
+            imported = { Libre3KeyMaterialInstaller.state(this) == Libre3KeyMaterialState.IMPORTED },
+        )
+    }
+
+    // A cancelled picker gives no Uri. Then nothing changes.
+    private val filePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            lifecycleScope.launch(Dispatchers.IO) { importFlow.import { contentResolver.openInputStream(uri) } }
+        }
+    }
 
     private val reader by lazy {
         Libre3NfcReader(
@@ -132,6 +162,13 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun MainContent() {
         var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
+        // The screen that opened the import. Back from the import returns there.
+        var importFrom by rememberSaveable { mutableStateOf(Screen.HOME) }
+        val importState by importFlow.state.collectAsState()
+        val openImport: () -> Unit = {
+            importFlow.reset()
+            screen = Screen.IMPORT
+        }
         SideEffect { shownScreen = screen }
         var unit by remember { mutableStateOf(settings.unit) }
         var logLevel by remember { mutableStateOf(settings.logLevel) }
@@ -154,7 +191,7 @@ class MainActivity : ComponentActivity() {
 
         val back: () -> Unit = {
             if (screen == Screen.SCAN) leaveScan()
-            screen = Screen.HOME
+            screen = if (screen == Screen.IMPORT) importFrom else Screen.HOME
         }
         // On the home screen the system handles back.
         BackHandler(enabled = screen != Screen.HOME) { back() }
@@ -180,21 +217,44 @@ class MainActivity : ComponentActivity() {
                     )
                 },
             )
-            Screen.SCAN -> ScanScreen(scanState, onBack = back)
-            Screen.SETTINGS -> SettingsScreen(
-                unit = unit,
-                logLevel = logLevel,
-                onUnit = {
-                    settings.unit = it
-                    unit = it
-                },
-                onLogLevel = {
-                    settings.logLevel = it
-                    Libre3Log.minLevel = it
-                    logLevel = it
-                },
-                onBack = { screen = Screen.HOME },
+            Screen.SCAN -> ScanScreen(
+                scanState,
+                onBack = back,
+                onImport = if (Libre3KeyMaterialInstaller.importAvailable) ({
+                    leaveScan()
+                    importFrom = Screen.HOME
+                    openImport()
+                }) else null,
             )
+            Screen.IMPORT -> ImportScreen(
+                state = importState,
+                onChoose = { filePicker.launch(ZIP_TYPES) },
+                onRestart = { restartApp() },
+                onBack = back,
+            )
+            Screen.SETTINGS -> {
+                // Read the folder once per visit, not on every redraw.
+                val keyMaterial = remember { Libre3KeyMaterialInstaller.state(this) }
+                SettingsScreen(
+                    unit = unit,
+                    logLevel = logLevel,
+                    onUnit = {
+                        settings.unit = it
+                        unit = it
+                    },
+                    onLogLevel = {
+                        settings.logLevel = it
+                        Libre3Log.minLevel = it
+                        logLevel = it
+                    },
+                    onBack = { screen = Screen.HOME },
+                    keyMaterial = keyMaterial,
+                    onImport = if (Libre3KeyMaterialInstaller.importAvailable) ({
+                        importFrom = Screen.SETTINGS
+                        openImport()
+                    }) else null,
+                )
+            }
         }
     }
 
@@ -222,6 +282,16 @@ class MainActivity : ComponentActivity() {
 
     private fun leaveScan() {
         if (readerUsed) reader.disable(this)
+    }
+
+    // D35: the tables are cached per process. A new process loads the imported material.
+    private fun restartApp() {
+        // Drop the sensor link first. The new process connects again later.
+        Libre3SensorService.stop(this)
+        val intent = Intent(this, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        startActivity(intent)
+        Runtime.getRuntime().exit(0)
     }
 
     private fun startServiceIfReady() {
