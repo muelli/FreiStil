@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Written by the lead before the implementation (WP12g, rule 3). Read-only for the implementing worker.
+// Written by the lead before the implementation (WP12g and WP12h, rule 3). Read-only for the implementing worker.
 // The activity starts the sensor service only with a stored sensor and all runtime permissions;
 // with a stored sensor the home screen reads the store.
 package io.github.muelli.freistil
 
 import android.content.Context
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import com.google.common.truth.Truth.assertThat
 import io.github.muelli.freistil.protocol.Libre3CgmDriver
@@ -82,6 +85,18 @@ class MainActivityStartTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.waitUntil(10_000) { compose.onAllNodesWithText("No reading yet").fetchSemanticsNodes().isNotEmpty() }
             assertThat(compose.onAllNodesWithText("No current value").fetchSemanticsNodes()).isNotEmpty()
+        }
+    }
+
+    @Test
+    fun aChosenSpanIsKeptAfterTheStoreIsReadAgain() {
+        address = "AA:BB:CC:DD:EE:FF"
+        grantAll()
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.waitUntil(10_000) { compose.onAllNodesWithText("No reading yet").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("6 h").performClick()
+            compose.waitForIdle()
+            compose.onNodeWithText("6 h").assertIsSelected()
         }
     }
 }

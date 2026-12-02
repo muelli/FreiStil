@@ -128,7 +128,7 @@ class HomeScreenTest {
     @Test
     fun theGraphHasADescription() {
         show(HomeSamples.fresh)
-        compose.onNodeWithContentDescription("Glucose over the last 12 hours").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Glucose graph").assertIsDisplayed()
     }
 
     @Test
