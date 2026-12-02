@@ -103,7 +103,9 @@ class MainActivityShortcutsTest {
     fun lettersWithoutCtrlAreNotShortcuts() {
         assertThat(press(KeyEvent.KEYCODE_E)).isFalse()
         assertThat(press(KeyEvent.KEYCODE_N)).isFalse()
-        assertThat(shadowOf(compose.activity).nextStartedActivityForResult).isNull()
+        // The permission request also starts an activity. Only a save picker counts here.
+        val started = generateSequence { shadowOf(compose.activity).nextStartedActivityForResult }.toList()
+        assertThat(started.map { it.intent.action }).doesNotContain(Intent.ACTION_CREATE_DOCUMENT)
         compose.onNodeWithText("No sensor connected").assertIsDisplayed()
     }
 }
