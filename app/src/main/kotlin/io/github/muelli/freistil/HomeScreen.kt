@@ -279,6 +279,14 @@ private fun GraphPanel(
             onWindow = onWindow,
             modifier = if (wide) Modifier.fillMaxWidth().weight(1f) else Modifier.fillMaxWidth().height(240.dp),
         )
+        // Names the muted line. Shown only when other apps have points in the window.
+        if (ui.otherGraph.isNotEmpty()) {
+            Text(
+                stringResource(R.string.graph_other_apps),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(Libre3GraphSpan.H3, Libre3GraphSpan.H6, Libre3GraphSpan.H12, Libre3GraphSpan.H24)
                 .forEach { span ->
@@ -334,6 +342,8 @@ private fun GlucoseGraph(
     )
     val gridColor = MaterialTheme.colorScheme.outlineVariant
     val dotColor = MaterialTheme.colorScheme.primary
+    // Muted, so the other apps' line stays behind the own points.
+    val otherColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
     val markColor = MaterialTheme.colorScheme.onSurfaceVariant
     val description = stringResource(R.string.graph_description)
     val density = LocalDensity.current
@@ -459,7 +469,9 @@ private fun GlucoseGraph(
         val right = size.width - insetPx
         val top = 8.dp.toPx()
         val bottom = size.height - 24.dp.toPx()
-        val yMax = maxOf(Y_FLOOR_MGDL, (ui.graph.maxOfOrNull { it.glucoseMgdl } ?: 0) + 20.0)
+        // The scale fits both lines, so other apps' points are not cut off.
+        val peak = (ui.graph + ui.otherGraph).maxOfOrNull { it.glucoseMgdl } ?: 0
+        val yMax = maxOf(Y_FLOOR_MGDL, peak + 20.0)
         val span = (ui.graphToMs - ui.graphFromMs).coerceAtLeast(1L).toFloat()
         fun x(ms: Long): Float = left + (ms - ui.graphFromMs) / span * (right - left)
         fun y(mgdl: Double): Float =
@@ -483,6 +495,14 @@ private fun GlucoseGraph(
 
         // Points follow the finger while dragging. Clip them to the plot.
         clipRect(left, top, right, bottom) {
+            // Other apps' points go first, so the own points draw on top.
+            ui.otherGraph.forEach { point ->
+                drawCircle(
+                    otherColor,
+                    radius = 1.5.dp.toPx(),
+                    center = Offset(x(point.timestampMs) + dragPx, y(point.glucoseMgdl.toDouble())),
+                )
+            }
             ui.graph.forEach { point ->
                 drawCircle(
                     dotColor,

@@ -12,6 +12,9 @@ class Libre3HomeModel(
     private val warmup: () -> Libre3WarmupState,
     private val unit: () -> Libre3GlucoseUnit,
     private val locale: () -> Locale,
+    // Other apps' glucose for the window (D57). Empty by default.
+    private val others: (fromMs: Long, toMs: Long, nowMs: Long) -> List<Libre3GraphPoint> =
+        { _, _, _ -> emptyList() },
 ) {
 
     /**
@@ -32,8 +35,9 @@ class Libre3HomeModel(
             emptyList()
         }
         val oldest = if (sensor) reader.oldestTimestampMs() else null
+        val otherPoints = if (sensor) others(end - window.span.ms, end, nowMs) else emptyList()
         return Libre3HomeStateMapper.map(
-            sensor, phase, newest, history, nowMs, glucoseUnit, lang, window, oldest,
+            sensor, phase, newest, history, nowMs, glucoseUnit, lang, window, oldest, otherPoints,
         )
     }
 }

@@ -42,6 +42,9 @@ import io.github.muelli.freistil.log.Libre3AndroidLogSink
 import io.github.muelli.freistil.protocol.Libre3Log
 import io.github.muelli.freistil.protocol.Libre3WarmupState.Phase
 import io.github.muelli.freistil.protocol.crypto.Libre3KeyMaterialCheck
+import io.github.muelli.freistil.health.Libre3HealthConnectClient
+import io.github.muelli.freistil.health.Libre3HealthPrefs
+import io.github.muelli.freistil.health.Libre3OtherGlucose
 import io.github.muelli.freistil.protocol.nfc.Libre3NfcSession
 import io.github.muelli.freistil.scan.Libre3ScanFlow
 import io.github.muelli.freistil.scan.Libre3ScanState
@@ -168,12 +171,19 @@ class MainActivity : ComponentActivity() {
     private var shownScreen = Screen.HOME
 
     private val homeModel by lazy {
+        // One cache per model. It skips the other apps' read when the graph did not move.
+        val otherGlucose = Libre3OtherGlucose(
+            Libre3HealthConnectClient(applicationContext),
+            Libre3HealthPrefs(applicationContext),
+            packageName,
+        )
         Libre3HomeModel(
             reader = Libre3StoreFactory.readingsReader(applicationContext),
             hasSensor = { Libre3SensorService.graph.storedSensorAddress(applicationContext) != null },
             warmup = { Libre3LiveState.warmup.value },
             unit = { settings.unit },
             locale = { Locale.getDefault() },
+            others = otherGlucose::between,
         )
     }
 

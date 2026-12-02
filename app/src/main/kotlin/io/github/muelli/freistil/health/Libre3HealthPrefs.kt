@@ -22,9 +22,17 @@ class Libre3HealthPrefs(context: Context) : Libre3HealthSettings {
             prefs.edit().putBoolean(KEY_NEEDS_FULL_SYNC, value).commit()
         }
 
+    /** Default: false. */
+    override var showOthers: Boolean
+        get() = prefs.getBoolean(KEY_SHOW_OTHERS, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_SHOW_OTHERS, value).commit()
+        }
+
     companion object {
         const val FILE_NAME = "health"
         const val KEY_ENABLED = "enabled"
         const val KEY_NEEDS_FULL_SYNC = "needs_full_sync"
+        const val KEY_SHOW_OTHERS = "show_others"
     }
 }
