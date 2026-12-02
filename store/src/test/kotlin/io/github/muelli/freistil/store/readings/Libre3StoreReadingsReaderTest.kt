@@ -89,6 +89,9 @@ class Libre3StoreReadingsReaderTest {
     @Test
     fun theFactoryGivesAReaderOfTheAppDatabase() {
         val app = RuntimeEnvironment.getApplication()
-        assertThat(Libre3StoreFactory.readingsReader(app).newest()).isNull()
+        // The app database refuses queries on the main thread.
+        val newest = java.util.concurrent.Executors.newSingleThreadExecutor()
+            .submit<Libre3DisplayReading?> { Libre3StoreFactory.readingsReader(app).newest() }.get()
+        assertThat(newest).isNull()
     }
 }
