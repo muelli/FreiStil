@@ -9,8 +9,10 @@ import io.github.muelli.freistil.protocol.identity.Libre3SensorStore
 import io.github.muelli.freistil.store.readings.Libre3ReadingRepository
 import io.github.muelli.freistil.store.readings.Libre3ReadingsDataWatcher
 import io.github.muelli.freistil.store.readings.Libre3ReadingsDatabase
+import io.github.muelli.freistil.store.readings.Libre3ReadingsExportSource
 import io.github.muelli.freistil.store.readings.Libre3ReadingsReader
 import io.github.muelli.freistil.store.readings.Libre3StoreBackfillState
+import io.github.muelli.freistil.store.readings.Libre3StoreExportSource
 import io.github.muelli.freistil.store.readings.Libre3StoreReadingsReader
 import java.security.KeyStore
 import java.util.Base64
@@ -99,6 +101,10 @@ object Libre3StoreFactory {
     /** Read-only view of the usable readings for the screen. Room stays inside this module. */
     fun readingsReader(context: Context): Libre3ReadingsReader =
         Libre3StoreReadingsReader(readingsDatabase(context).readings())
+
+    /** Gives every stored row for the export. Room stays inside this module. */
+    fun exportSource(context: Context): Libre3ReadingsExportSource =
+        Libre3StoreExportSource(readingsDatabase(context).readings())
 
     fun backfillState(context: Context, cipher: Libre3ValueCipher = Libre3KeystoreCipher()): Libre3StoreBackfillState =
         Libre3StoreBackfillState(
