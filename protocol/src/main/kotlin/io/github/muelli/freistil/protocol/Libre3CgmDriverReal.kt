@@ -6,6 +6,7 @@
 // the read loop adds a no-data watchdog, the historic and clinical channels, data watchers and backfill.
 package io.github.muelli.freistil.protocol
 
+import io.github.muelli.freistil.protocol.backfill.Libre3BackfillLog
 import io.github.muelli.freistil.protocol.backfill.Libre3BackfillPlanner
 import io.github.muelli.freistil.protocol.backfill.Libre3BackfillSequencer
 import io.github.muelli.freistil.protocol.backfill.Libre3BackfillState
@@ -478,7 +479,13 @@ class Libre3CgmDriverReal(
         crypto: Libre3DataPlaneCrypto,
     ): Libre3BackfillSequencer {
         val cursor = state.loadCursor(identity.serialNumber)
-        val plan = Libre3BackfillPlanner.plan(reading.lifeCount, state.newestStoredLifeCount(identity.serialNumber), cursor)
+        // Read once. The plan and its log line must use the same value.
+        val newestStored = state.newestStoredLifeCount(identity.serialNumber)
+        val plan = Libre3BackfillPlanner.plan(reading.lifeCount, newestStored, cursor)
+        Libre3Log.d {
+            "[$slotName] ${Libre3LogMarkers.BG}: " +
+                Libre3BackfillLog.plan(reading.lifeCount, newestStored, cursor, plan.cursor)
+        }
         state.saveCursor(identity.serialNumber, plan.cursor)
         val sequencer = Libre3BackfillSequencer(plan, firstSession = cursor == null)
         writeBackfill(client, crypto, sequencer, sequencer.start(clock()))
@@ -489,9 +496,11 @@ class Libre3CgmDriverReal(
     private fun handleBackfillRecord(fromHistoricChannel: Boolean, plaintext: ByteArray, identity: Libre3SensorIdentity) {
         if (fromHistoricChannel) {
             val page = Libre3HistoricalPage.parse(plaintext)
+            Libre3Log.d { "[$slotName] ${Libre3LogMarkers.BG}: " + Libre3BackfillLog.page(page) }
             notifyDataWatchers { it.onHistoricalPage(identity, page) }
         } else {
             val record = Libre3ClinicalRecord.parse(plaintext)
+            Libre3Log.d { "[$slotName] ${Libre3LogMarkers.BG}: " + Libre3BackfillLog.clinical(record) }
             notifyDataWatchers { it.onClinical(identity, record) }
         }
     }
