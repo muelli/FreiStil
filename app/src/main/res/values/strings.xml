@@ -67,6 +67,8 @@
     <string name="export_log">Export log</string>
     <string name="export_readings_done">Readings exported.</string>
     <string name="export_log_done">Log exported.</string>
+    <string name="share_readings">Share readings (CSV)</string>
+    <string name="share_log">Share log</string>
     <string name="export_failed">Export failed.</string>
     <string name="shortcut_group">FreiStil</string>
     <string name="shortcut_refresh">Refresh</string>

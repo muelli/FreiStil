@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- D72: only the share folder in the cache is reachable. -->
+<paths>
+    <cache-path name="share" path="share/" />
+</paths>

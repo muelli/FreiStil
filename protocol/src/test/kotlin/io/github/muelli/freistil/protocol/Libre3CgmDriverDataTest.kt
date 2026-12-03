@@ -5,6 +5,7 @@ package io.github.muelli.freistil.protocol
 
 import com.google.common.truth.Truth.assertThat
 import io.github.muelli.freistil.protocol.backfill.Libre3BackfillCursor
+import io.github.muelli.freistil.protocol.backfill.Libre3BackfillLog
 import io.github.muelli.freistil.protocol.backfill.Libre3BackfillState
 import io.github.muelli.freistil.protocol.backfill.Libre3ClinicalRecord
 import io.github.muelli.freistil.protocol.backfill.Libre3HistoricalPage
@@ -364,5 +365,48 @@ class Libre3CgmDriverDataTest {
         Thread.sleep(400)
         assertThat(gatt.disconnects.get()).isEqualTo(0)
         assertThat(driver!!.isSessionUp()).isTrue()
+    }
+
+    // WP24c (D72): DEBUG lines for the backfill. Written by the lead; read-only for the worker.
+    private fun withDebugLines(block: (List<String>) -> Unit) {
+        val lines = CopyOnWriteArrayList<String>()
+        val oldSink = Libre3Log.sink
+        val oldLevel = Libre3Log.minLevel
+        Libre3Log.sink = Libre3LogSink { level, message, _ -> if (level == Libre3LogLevel.DEBUG) lines.add(message) }
+        Libre3Log.minLevel = Libre3LogLevel.DEBUG
+        try {
+            block(lines)
+        } finally {
+            Libre3Log.sink = oldSink
+            Libre3Log.minLevel = oldLevel
+        }
+    }
+
+    @Test
+    fun theBackfillPlanIsLoggedAtDebug() = withDebugLines { lines ->
+        val state = MemoryBackfillState(newest = null, cursor = null)
+        val gatt = startDriver(state)
+        sendGlucose(gatt, lifeCount = 1000)
+        val expected = Libre3BackfillLog.plan(1000, null, null, Libre3BackfillCursor(990, 10))
+        awaitCondition("plan line") { lines.any { it.endsWith(expected) } }
+    }
+
+    @Test
+    fun aHistoricalPageIsLoggedAtDebug() = withDebugLines { lines ->
+        val gatt = startDriver(state = null)
+        val plain = "8e0369006b006d006b0069006e00".chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+        gatt.events.offer(Libre3BluetoothUuids.HISTORIC_DATA to frame(plain, Libre3PacketKind.KIND_4))
+        val expected = Libre3BackfillLog.page(Libre3HistoricalPage.parse(plain))
+        awaitCondition("page line") { lines.any { it.endsWith(expected) } }
+    }
+
+    @Test
+    fun aClinicalRecordIsLoggedAtDebug() = withDebugLines { lines ->
+        val gatt = startDriver(state = null)
+        val words = intArrayOf(1234, 0x0101, 0x0202, 0x0E03, 0, 140, 120)
+        val plain = ByteArray(14) { i -> ((words[i / 2] shr (8 * (i % 2))) and 0xFF).toByte() }
+        gatt.events.offer(Libre3BluetoothUuids.CLINICAL_DATA to frame(plain, Libre3PacketKind.KIND_5))
+        val expected = Libre3BackfillLog.clinical(Libre3ClinicalRecord.parse(plain))
+        awaitCondition("clinical line") { lines.any { it.endsWith(expected) } }
     }
 }
