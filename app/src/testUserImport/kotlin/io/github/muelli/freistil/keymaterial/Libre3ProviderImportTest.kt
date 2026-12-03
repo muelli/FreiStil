@@ -6,7 +6,6 @@ package io.github.muelli.freistil.keymaterial
 import com.google.common.truth.Truth.assertThat
 import io.github.muelli.freistil.protocol.crypto.Libre3KeyMaterialCheck
 import java.io.File
-import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -18,11 +17,9 @@ import org.robolectric.annotation.Config
 class Libre3ProviderImportTest {
 
     private val app get() = RuntimeEnvironment.getApplication()
-    private lateinit var real: Map<String, ByteArray>
-
-    @Before
-    fun setUp() {
-        real = FakeKeyProvider.realMaterial(Libre3KeyMaterialManifest.load(app.assets).names)
+    // Read on first use. Tests that need it are skipped without the submodule.
+    private val real: Map<String, ByteArray> by lazy {
+        FakeKeyProvider.realMaterial(Libre3KeyMaterialManifest.load(app.assets).names)
     }
 
     @Test

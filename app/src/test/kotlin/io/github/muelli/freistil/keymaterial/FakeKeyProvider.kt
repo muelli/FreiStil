@@ -10,6 +10,7 @@ import android.os.ParcelFileDescriptor
 import java.io.File
 import java.io.FileNotFoundException
 import java.util.regex.Pattern
+import org.junit.Assume.assumeTrue
 import org.robolectric.Robolectric
 
 /** Serves [files] like the real provider. Counts every open. */
@@ -48,9 +49,13 @@ class FakeKeyProvider : ContentProvider() {
             Robolectric.buildContentProvider(FakeKeyProvider::class.java).create(AUTHORITY)
         }
 
-        /** The real 37 files from the keymaterial submodule. The test runs in the app folder. */
+        /**
+         * The real 37 files from the keymaterial submodule. The test runs in the app folder.
+         * Without the submodule (screenshot job, F-Droid) the calling test is skipped.
+         */
         fun realMaterial(manifestNames: Set<String>): Map<String, ByteArray> {
             val root = File("../keymaterial/Sources/LibreCRKit")
+            assumeTrue("keymaterial submodule absent", root.isDirectory)
             val tables = manifestNames.filter { it != "static_scalar.bin" }
                 .associateWith { File(root, "Resources/RuntimeTables/$it").readBytes() }
             // The scalar is a Swift array literal: LibreCRKit@a86b92f PhoneCert.swift:95-100.
