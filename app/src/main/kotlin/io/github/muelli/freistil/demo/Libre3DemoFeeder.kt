@@ -35,5 +35,34 @@ class Libre3DemoFeeder(
      * Per sensor it starts after the newest stored life count. All writes run in one transaction.
      * Returns the number of writes the sink accepted.
      */
-    fun fillUpTo(anchorMs: Long, nowMs: Long): Int = TODO()
+    fun fillUpTo(anchorMs: Long, nowMs: Long): Int {
+        var accepted = 0
+        transaction {
+            val fromMs = anchorMs - Libre3DemoData.HISTORY_MS
+            val lastIndex = Libre3DemoData.sensorIndex(anchorMs, nowMs)
+            for (index in Libre3DemoData.sensorIndex(anchorMs, fromMs)..lastIndex) {
+                val sensor = Libre3DemoData.sensor(anchorMs, index)
+                // Read the store inside the transaction, so no other writer slips in.
+                val afterStored = (newestLifeCount(sensor.serial) ?: -1) + 1
+                // Ceiling of the first minute, so the window starts at or after fromMs.
+                val firstLife = Math.floorDiv(fromMs - sensor.activatedAtMs + 59_999L, 60_000L)
+                val startLife = maxOf(firstLife, afterStored.toLong(), Libre3DemoData.WARMUP_MINUTES.toLong())
+                val lastLife = Math.floorDiv(nowMs - sensor.activatedAtMs, 60_000L)
+                val endLife = minOf(lastLife, Libre3DemoData.WEAR_MINUTES - 1L)
+                for (life in startLife..endLife) {
+                    val timeMs = sensor.activatedAtMs + life * 60_000L
+                    val reading = Libre3DemoData.reading(sensor, timeMs, zone) ?: continue
+                    val ok = sink.write(
+                        sensor.serial,
+                        sensor.activatedAtMs,
+                        Libre3DemoData.WEAR_MINUTES,
+                        Libre3DemoData.WARMUP_MINUTES,
+                        reading,
+                    )
+                    if (ok) accepted++
+                }
+            }
+        }
+        return accepted
+    }
 }
