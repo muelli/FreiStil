@@ -12,6 +12,7 @@ import io.github.muelli.freistil.store.readings.Libre3ReadingsDatabase
 import io.github.muelli.freistil.store.readings.Libre3ReadingsExportSource
 import io.github.muelli.freistil.store.readings.Libre3ReadingsMirrorSource
 import io.github.muelli.freistil.store.readings.Libre3ReadingsReader
+import io.github.muelli.freistil.store.readings.Libre3ReadingsWriter
 import io.github.muelli.freistil.store.readings.Libre3StoreBackfillState
 import io.github.muelli.freistil.store.readings.Libre3StoreExportSource
 import io.github.muelli.freistil.store.readings.Libre3StoreReadingsReader
@@ -106,6 +107,9 @@ object Libre3StoreFactory {
     /** Gives every stored row for the export. Room stays inside this module. */
     fun exportSource(context: Context): Libre3ReadingsExportSource =
         Libre3StoreExportSource(readingsDatabase(context).readings())
+
+    /** Writes rows in one transaction, for the demo flavour (D73). Room stays inside this module. */
+    fun readingsWriter(context: Context): Libre3ReadingsWriter = Libre3ReadingsWriter(readingsDatabase(context))
 
     /** Gives the rows for the mirror. Room stays inside this module. */
     fun mirrorSource(context: Context): Libre3ReadingsMirrorSource =
