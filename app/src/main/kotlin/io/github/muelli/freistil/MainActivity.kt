@@ -41,6 +41,7 @@ import io.github.muelli.freistil.keymaterial.Libre3KeyMaterialImporter
 import io.github.muelli.freistil.keymaterial.Libre3KeyMaterialInstaller
 import io.github.muelli.freistil.keymaterial.Libre3KeyMaterialManifest
 import io.github.muelli.freistil.keymaterial.Libre3KeyMaterialState
+import io.github.muelli.freistil.keymaterial.Libre3ProviderCopy
 import io.github.muelli.freistil.log.Libre3AndroidLogSink
 import io.github.muelli.freistil.protocol.Libre3Log
 import io.github.muelli.freistil.protocol.Libre3WarmupState.Phase
@@ -152,6 +153,16 @@ class MainActivity : ComponentActivity() {
         )
     }
 
+    // Copies the material from the provider app once. Then the app restarts to load it.
+    private val providerCopy = Libre3ProviderCopy(
+        copy = {
+            Libre3KeyMaterialInstaller.copyFromProvider(this)?.also {
+                Libre3Log.i("Key material from the provider app: ${it::class.simpleName}")
+            }
+        },
+        restart = { runOnUiThread { restartApp() } },
+    )
+
     // A cancelled picker gives no Uri. Then nothing changes.
     private val filePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -236,6 +247,8 @@ class MainActivity : ComponentActivity() {
         if (readerUsed && shownScreen == Screen.SCAN && scanFlow.state.readerOn) {
             enableReader()
         }
+        // The user can install the provider app while FreiStil runs.
+        lifecycleScope.launch(Dispatchers.IO) { providerCopy.check() }
     }
 
     override fun onPause() {

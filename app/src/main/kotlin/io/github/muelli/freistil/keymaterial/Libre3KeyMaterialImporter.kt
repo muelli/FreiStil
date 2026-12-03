@@ -60,18 +60,7 @@ class Libre3KeyMaterialImporter(
         stagingFolder().deleteRecursively()
         previousFolder().deleteRecursively()
         return try {
-            val scan = scan(input)
-            val mismatch = manifest.names.filter { it in scan.seen && it !in scan.matched }
-            val missing = manifest.names.filter { it !in scan.seen }
-            when {
-                // A wrong file is reported first. It tells the user more than a missing one.
-                mismatch.isNotEmpty() -> Libre3ImportResult.Mismatch(mismatch.sorted())
-                missing.isNotEmpty() -> Libre3ImportResult.Missing(missing.sorted())
-                else -> {
-                    save(scan.matched)
-                    Libre3ImportResult.Done
-                }
-            }
+            decide(scan(input))
         } catch (refused: Refused) {
             refused.result
         }
@@ -82,7 +71,40 @@ class Libre3KeyMaterialImporter(
      * [open] gives the stream for one manifest name, or null when the file is absent.
      * The same checks and the same save as [import]. Closes every stream it gets.
      */
-    fun importFiles(open: (String) -> InputStream?): Libre3ImportResult = TODO()
+    fun importFiles(open: (String) -> InputStream?): Libre3ImportResult {
+        stagingFolder().deleteRecursively()
+        previousFolder().deleteRecursively()
+        val scan = Scan()
+        for (name in manifest.names) {
+            // A file that cannot be opened or read counts as not seen.
+            val stream = try {
+                open(name)
+            } catch (e: IOException) {
+                null
+            } ?: continue
+            val bytes = try {
+                stream.use { readBounded(it) }
+            } catch (e: IOException) {
+                continue
+            } ?: return Libre3ImportResult.TooLarge
+            checkFile(name, bytes, scan)
+        }
+        return decide(scan)
+    }
+
+    // A wrong file is reported first. It tells the user more than a missing one.
+    private fun decide(scan: Scan): Libre3ImportResult {
+        val mismatch = manifest.names.filter { it in scan.seen && it !in scan.matched }
+        val missing = manifest.names.filter { it !in scan.seen }
+        return when {
+            mismatch.isNotEmpty() -> Libre3ImportResult.Mismatch(mismatch.sorted())
+            missing.isNotEmpty() -> Libre3ImportResult.Missing(missing.sorted())
+            else -> {
+                save(scan.matched)
+                Libre3ImportResult.Done
+            }
+        }
+    }
 
     private class Refused(val result: Libre3ImportResult) : Exception()
 
@@ -117,11 +139,11 @@ class Libre3KeyMaterialImporter(
         entryName.substringAfterLast('/').substringAfterLast('\\')
 
     // Reads at most maxEntryBytes. The size in the entry header is not trusted.
-    private fun readBounded(zip: ZipInputStream): ByteArray? {
+    private fun readBounded(input: InputStream): ByteArray? {
         val out = ByteArrayOutputStream()
         val buffer = ByteArray(8192)
         while (true) {
-            val n = zip.read(buffer)
+            val n = input.read(buffer)
             if (n < 0) return out.toByteArray()
             if (out.size() + n > maxEntryBytes) return null
             out.write(buffer, 0, n)

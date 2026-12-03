@@ -26,5 +26,11 @@ object Libre3KeyMaterialInstaller {
      * Copies from the provider app when no material is present and the provider is installed (D64).
      * Null when no copy applies. Blocks while it reads. Call it off the main thread.
      */
-    fun copyFromProvider(context: Context): Libre3ImportResult? = TODO()
+    fun copyFromProvider(context: Context): Libre3ImportResult? {
+        if (state(context) != Libre3KeyMaterialState.MISSING) return null
+        if (!Libre3KeyProviderSource.isInstalled(context)) return null
+        val manifest = Libre3KeyMaterialManifest.load(context.assets)
+        val importer = Libre3KeyMaterialImporter(manifest, Libre3KeyMaterialFolders.importFolder(context))
+        return importer.importFiles { Libre3KeyProviderSource.open(context, it) }
+    }
 }

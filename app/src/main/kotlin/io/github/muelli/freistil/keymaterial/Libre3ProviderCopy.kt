@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Contract written by the lead (WP22b). The worker fills in the body.
+// The provider-app copy of D64.
 package io.github.muelli.freistil.keymaterial
 
 /**
@@ -11,9 +11,17 @@ class Libre3ProviderCopy(
     private val copy: () -> Libre3ImportResult?,
     private val restart: () -> Unit,
 ) {
+    private var finished = false
+
     /**
      * Calls [copy] until it gives a result. A null result allows a later try,
      * for example after the user installs the provider. Thread safe.
      */
-    fun check(): Unit = TODO()
+    @Synchronized
+    fun check() {
+        if (finished) return
+        val result = copy() ?: return
+        finished = true
+        if (result == Libre3ImportResult.Done) restart()
+    }
 }
