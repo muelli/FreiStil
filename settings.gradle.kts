@@ -30,4 +30,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "FreiStil"
 
-include(":protocol", ":transport", ":store", ":app")
+include(":protocol", ":transport", ":store", ":app", ":keyprovider")
