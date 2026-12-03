@@ -14,4 +14,8 @@ object Libre3KeyMaterialInstaller {
     }
 
     fun state(context: Context): Libre3KeyMaterialState = Libre3KeyMaterialState.BUNDLED
+
+    /** The bundled material is fixed. This flavour never copies from the provider app. */
+    @Suppress("UNUSED_PARAMETER")
+    fun copyFromProvider(context: Context): Libre3ImportResult? = null
 }

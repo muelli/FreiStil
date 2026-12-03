@@ -21,4 +21,10 @@ object Libre3KeyMaterialInstaller {
         val complete = names.all { File(folder, it).isFile }
         return if (complete) Libre3KeyMaterialState.IMPORTED else Libre3KeyMaterialState.MISSING
     }
+
+    /**
+     * Copies from the provider app when no material is present and the provider is installed (D64).
+     * Null when no copy applies. Blocks while it reads. Call it off the main thread.
+     */
+    fun copyFromProvider(context: Context): Libre3ImportResult? = TODO()
 }

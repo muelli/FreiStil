@@ -77,6 +77,13 @@ class Libre3KeyMaterialImporter(
         }
     }
 
+    /**
+     * Imports the key material file by file, for example from the provider app (D64).
+     * [open] gives the stream for one manifest name, or null when the file is absent.
+     * The same checks and the same save as [import]. Closes every stream it gets.
+     */
+    fun importFiles(open: (String) -> InputStream?): Libre3ImportResult = TODO()
+
     private class Refused(val result: Libre3ImportResult) : Exception()
 
     private class Scan {
