@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # D72: a bundled debug APK for a hardware test on the human's phone. Started by hand only.
+# D64: also the key-material provider APK, for the userImport flavour from the F-Droid repo.
 # Debug signed with a per-run key: a newer run's APK needs an uninstall first.
 name: Test APK (bundled, debug)
 
@@ -36,18 +37,26 @@ jobs:
           dependency-graph: disabled
           cache-read-only: true
 
-      - name: Build bundled debug APK
-        run: ./gradlew :app:assembleBundledDebug --stacktrace
+      - name: Build bundled debug APK and provider APK
+        run: ./gradlew :app:assembleBundledDebug :keyprovider:assembleDebug --stacktrace
 
       - name: The APK holds all key material
         run: |
           python3 -I scripts/check_keymaterial.py present app/build/generated/keymaterial/keymaterial \
-            app/build/outputs/apk/bundled/debug/*.apk
+            app/build/outputs/apk/bundled/debug/*.apk keyprovider/build/outputs/apk/debug/*.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: freistil-bundled-debug-${{ github.sha }}
           path: app/build/outputs/apk/bundled/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload provider APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: freistil-keyprovider-debug-${{ github.sha }}
+          path: keyprovider/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 7
