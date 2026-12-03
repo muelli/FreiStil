@@ -47,11 +47,12 @@ jobs:
       - name: Build, test, lint, licence scan
         run: ./gradlew build --stacktrace
 
-      - name: userImport APKs contain no key material; bundled APKs contain all of it
+      - name: userImport APKs contain no key material; bundled and key-provider APKs contain all of it
         run: |
           M=app/build/generated/keymaterial/keymaterial
           python3 -I scripts/check_keymaterial.py absent "$M" app/build/outputs/apk/userImport/*/*.apk
           python3 -I scripts/check_keymaterial.py present "$M" app/build/outputs/apk/bundled/*/*.apk
+          python3 -I scripts/check_keymaterial.py present "$M" keyprovider/build/outputs/apk/*/*.apk
 
       - name: Upload debug APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
