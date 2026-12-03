@@ -33,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import io.github.muelli.freistil.export.Libre3CsvExport
 import io.github.muelli.freistil.export.Libre3LogExport
+import io.github.muelli.freistil.export.Libre3Share
 import io.github.muelli.freistil.keymaterial.ImportScreen
 import io.github.muelli.freistil.keymaterial.Libre3ImportFlow
 import io.github.muelli.freistil.keymaterial.Libre3KeyMaterialFolders
@@ -300,6 +301,48 @@ class MainActivity : ComponentActivity() {
         logPicker.launch(Libre3LogExport.fileName(System.currentTimeMillis(), TimeZone.getDefault()))
     }
 
+    // Shared by the settings button. The file goes to the share sheet, not to a save picker.
+    private fun shareReadings() {
+        shareFile(
+            "readings",
+            Libre3CsvExport.fileName(System.currentTimeMillis(), TimeZone.getDefault()),
+            "text/csv",
+        ) { out ->
+            val rows = Libre3StoreFactory.exportSource(applicationContext).all()
+            out.bufferedWriter(Charsets.UTF_8).use { Libre3CsvExport.write(rows, it, TimeZone.getDefault()) }
+        }
+    }
+
+    // Shared by the settings button. The older log file goes first, as in the export.
+    private fun shareLog() {
+        shareFile(
+            "log",
+            Libre3LogExport.fileName(System.currentTimeMillis(), TimeZone.getDefault()),
+            "text/plain",
+        ) { out ->
+            val folder = Libre3AndroidLogSink.folder(this)
+            val files = listOf(Libre3AndroidLogSink.OLD_FILE_NAME, Libre3AndroidLogSink.FILE_NAME)
+                .map { File(folder, it) }
+            Libre3LogExport.write(files, out)
+        }
+    }
+
+    // Writes one file off the main thread. Then the share sheet opens on the main thread.
+    private fun shareFile(label: String, name: String, mimeType: String, write: (OutputStream) -> Unit) {
+        lifecycleScope.launch(Dispatchers.IO) {
+            val file = try {
+                Libre3Share.file(this@MainActivity, name).also { f -> f.outputStream().use(write) }
+            } catch (e: Exception) {
+                // The message can hold a path or content. Only the class name is logged.
+                Libre3Log.i("Share of $label failed: ${e.javaClass.simpleName}")
+                return@launch
+            }
+            withContext(Dispatchers.Main) {
+                startActivity(Libre3Share.intent(this@MainActivity, file, mimeType))
+            }
+        }
+    }
+
     @Composable
     private fun MainContent() {
         var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
@@ -428,6 +471,8 @@ class MainActivity : ComponentActivity() {
                         }) else null,
                         onExportReadings = { exportReadings() },
                         onExportLog = { exportLog() },
+                        onShareReadings = { shareReadings() },
+                        onShareLog = { shareLog() },
                         health = healthUi,
                         onHealthWrite = {
                             healthSwitches.onWrite(it)

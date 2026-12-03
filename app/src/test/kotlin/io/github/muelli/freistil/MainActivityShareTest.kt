@@ -11,8 +11,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.google.common.truth.Truth.assertThat
+import io.github.muelli.freistil.export.FileProviderReset
 import io.github.muelli.freistil.export.Libre3CsvExport
 import io.github.muelli.freistil.log.Libre3AndroidLogSink
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
@@ -31,17 +33,25 @@ class MainActivityShareTest {
     @get:Rule
     val rules: RuleChain = RuleChain.outerRule(MainActivityTest.NoSensorGraph()).around(compose)
 
+    @Before
+    fun resetFileProvider() = FileProviderReset.reset()
+
     // The file is written off the main thread. The share sheet starts after that.
+    // The app start can queue a permission request first. Skip it.
     private fun press(button: String): Intent {
         compose.onNodeWithContentDescription("Settings").performClick()
         compose.onNodeWithText(button).performScrollTo().performClick()
-        var started: Intent? = null
+        var chooser: Intent? = null
         compose.waitUntil(10_000) {
             ShadowLooper.idleMainLooper()
-            started = shadowOf(compose.activity).nextStartedActivity
-            started != null
+            val shadow = shadowOf(compose.activity)
+            while (chooser == null) {
+                val next = shadow.nextStartedActivity ?: break
+                if (next.action == Intent.ACTION_CHOOSER) chooser = next
+            }
+            chooser != null
         }
-        return started!!
+        return chooser!!
     }
 
     @Suppress("DEPRECATION")

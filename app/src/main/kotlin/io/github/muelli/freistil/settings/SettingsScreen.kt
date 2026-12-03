@@ -50,6 +50,8 @@ fun SettingsScreen(
     health: Libre3HealthUi? = null,
     onHealthWrite: (Boolean) -> Unit = {},
     onHealthShowOthers: (Boolean) -> Unit = {},
+    onShareReadings: (() -> Unit)? = null,
+    onShareLog: (() -> Unit)? = null,
 ) {
     Surface(modifier = modifier.fillMaxSize()) {
         Column(
@@ -74,8 +76,8 @@ fun SettingsScreen(
                 )
             }
             keyMaterial?.let { KeyMaterialSection(it, onImport) }
-            if (onExportReadings != null || onExportLog != null) {
-                ExportSection(onExportReadings, onExportLog)
+            if (onExportReadings != null || onExportLog != null || onShareReadings != null || onShareLog != null) {
+                ExportSection(onExportReadings, onExportLog, onShareReadings, onShareLog)
             }
             health?.let { HealthSection(it, onHealthWrite, onHealthShowOthers) }
         }
@@ -129,13 +131,25 @@ private fun KeyMaterialSection(state: Libre3KeyMaterialState, onImport: (() -> U
 
 // Each button shows only when its action is set.
 @Composable
-private fun ExportSection(onReadings: (() -> Unit)?, onLog: (() -> Unit)?) {
+private fun ExportSection(
+    onReadings: (() -> Unit)?,
+    onLog: (() -> Unit)?,
+    onShareReadings: (() -> Unit)?,
+    onShareLog: (() -> Unit)?,
+) {
     Text(stringResource(R.string.settings_export), style = MaterialTheme.typography.titleMedium)
     if (onReadings != null) {
         OutlinedButton(onClick = onReadings) { Text(stringResource(R.string.export_readings)) }
     }
     if (onLog != null) {
         OutlinedButton(onClick = onLog) { Text(stringResource(R.string.export_log)) }
+    }
+    // The share buttons come after the export buttons. They open the share sheet.
+    if (onShareReadings != null) {
+        OutlinedButton(onClick = onShareReadings) { Text(stringResource(R.string.share_readings)) }
+    }
+    if (onShareLog != null) {
+        OutlinedButton(onClick = onShareLog) { Text(stringResource(R.string.share_log)) }
     }
 }
 
