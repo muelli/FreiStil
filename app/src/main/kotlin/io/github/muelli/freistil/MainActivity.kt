@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
+import io.github.muelli.freistil.demo.Libre3DemoRunner
 import io.github.muelli.freistil.export.Libre3CsvExport
 import io.github.muelli.freistil.export.Libre3LogExport
 import io.github.muelli.freistil.export.Libre3Share
@@ -65,6 +66,7 @@ import io.github.muelli.freistil.store.Libre3StoreFactory
 import io.github.muelli.freistil.transport.nfc.Libre3NfcReader
 import io.github.muelli.freistil.transport.nfc.Libre3NfcScanGate
 import io.github.muelli.freistil.ui.Libre3GlucoseUnit
+import io.github.muelli.freistil.ui.Libre3GraphPoint
 import io.github.muelli.freistil.ui.Libre3GraphSpan
 import io.github.muelli.freistil.ui.Libre3GraphWindow
 import io.github.muelli.freistil.ui.Libre3HomeModel
@@ -210,20 +212,30 @@ class MainActivity : ComponentActivity() {
     // The screen as shown, for the pause and resume callbacks.
     private var shownScreen = Screen.HOME
 
+    // D73: the demo writes made-up readings. Built on first use, in the demo only.
+    private val demoRunner by lazy { Libre3DemoRunner.forApp(applicationContext) }
+
     private val homeModel by lazy {
-        // One cache per model. It skips the other apps' read when the graph did not move.
-        val otherGlucose = Libre3OtherGlucose(
-            Libre3HealthConnectClient(applicationContext),
-            Libre3HealthPrefs(applicationContext),
-            packageName,
-        )
+        // D73: the demo has a sensor and no other apps' glucose. It builds no Health Connect client.
+        val others: (Long, Long, Long) -> List<Libre3GraphPoint> = if (BuildConfig.DEMO) {
+            ({ _, _, _ -> emptyList() })
+        } else {
+            // One cache per model. It skips the other apps' read when the graph did not move.
+            Libre3OtherGlucose(
+                Libre3HealthConnectClient(applicationContext),
+                Libre3HealthPrefs(applicationContext),
+                packageName,
+            )::between
+        }
         Libre3HomeModel(
             reader = Libre3StoreFactory.readingsReader(applicationContext),
-            hasSensor = { Libre3SensorService.graph.storedSensorAddress(applicationContext) != null },
+            hasSensor = {
+                BuildConfig.DEMO || Libre3SensorService.graph.storedSensorAddress(applicationContext) != null
+            },
             warmup = { Libre3LiveState.warmup.value },
             unit = { settings.unit },
             locale = { Locale.getDefault() },
-            others = otherGlucose::between,
+            others = others,
         )
     }
 
@@ -234,6 +246,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        // D73: the demo has no sensor service and asks for no permission.
+        if (BuildConfig.DEMO) return
         val missing = Libre3Permissions.missing(this)
         if (missing.isEmpty()) {
             startServiceIfReady()
@@ -248,7 +262,8 @@ class MainActivity : ComponentActivity() {
             enableReader()
         }
         // The user can install the provider app while FreiStil runs.
-        lifecycleScope.launch(Dispatchers.IO) { providerCopy.check() }
+        // D73: the demo has no key material to copy.
+        if (!BuildConfig.DEMO) lifecycleScope.launch(Dispatchers.IO) { providerCopy.check() }
     }
 
     override fun onPause() {
@@ -385,7 +400,8 @@ class MainActivity : ComponentActivity() {
                     if (screen == Screen.SCAN) leaveScan()
                     screen = Screen.SETTINGS
                 }
-                Libre3Shortcut.SCAN -> if (screen != Screen.SCAN) {
+                // D73: the demo has no scan. The shortcut does nothing there.
+                Libre3Shortcut.SCAN -> if (screen != Screen.SCAN && !BuildConfig.DEMO) {
                     openScan()
                     screen = Screen.SCAN
                 }
@@ -399,7 +415,13 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(warmup, unit, span, endMs, refreshTick) {
                 while (true) {
                     val window = Libre3GraphWindow(span, endMs)
-                    ui = withContext(Dispatchers.IO) { homeModel.current(System.currentTimeMillis(), window) }
+                    ui = withContext(Dispatchers.IO) {
+                        // D73: the demo writes its readings first. The widget follows when rows came.
+                        if (BuildConfig.DEMO && demoRunner.tick(System.currentTimeMillis()) > 0) {
+                            Libre3WidgetUpdater.requestUpdate(applicationContext)
+                        }
+                        homeModel.current(System.currentTimeMillis(), window)
+                    }
                     delay(REFRESH_MS)
                 }
             }
@@ -428,6 +450,7 @@ class MainActivity : ComponentActivity() {
                         screen = Screen.SCAN
                     },
                     onSettings = { screen = Screen.SETTINGS },
+                    demo = BuildConfig.DEMO,
                     // The copy shows the new window at once. The store answers later.
                     onWindow = {
                         span = it.span
@@ -458,9 +481,18 @@ class MainActivity : ComponentActivity() {
                 )
                 Screen.SETTINGS -> {
                     // Read the folder once per visit, not on every redraw.
-                    val keyMaterial = remember { Libre3KeyMaterialInstaller.state(this@MainActivity) }
+                    // D73: the demo has no key material and no Health Connect. Neither is read there.
+                    val keyMaterial = remember {
+                        if (BuildConfig.DEMO) null else Libre3KeyMaterialInstaller.state(this@MainActivity)
+                    }
                     // Check Health Connect once per visit, not on every redraw.
-                    val healthAvailability = remember { Libre3HealthConnectClient.availability(this@MainActivity) }
+                    val healthAvailability = remember {
+                        if (BuildConfig.DEMO) {
+                            Libre3HealthAvailability.NOT_AVAILABLE
+                        } else {
+                            Libre3HealthConnectClient.availability(this@MainActivity)
+                        }
+                    }
                     LaunchedEffect(healthAvailability) { refreshHealthUi(healthAvailability) }
                     SettingsScreen(
                         unit = unit,
@@ -478,7 +510,7 @@ class MainActivity : ComponentActivity() {
                         },
                         onBack = { screen = Screen.HOME },
                         keyMaterial = keyMaterial,
-                        onImport = if (Libre3KeyMaterialInstaller.importAvailable) ({
+                        onImport = if (!BuildConfig.DEMO && Libre3KeyMaterialInstaller.importAvailable) ({
                             importFrom = Screen.SETTINGS
                             openImport()
                         }) else null,
@@ -486,7 +518,7 @@ class MainActivity : ComponentActivity() {
                         onExportLog = { exportLog() },
                         onShareReadings = { shareReadings() },
                         onShareLog = { shareLog() },
-                        health = healthUi,
+                        health = if (BuildConfig.DEMO) null else healthUi,
                         onHealthWrite = {
                             healthSwitches.onWrite(it)
                             refreshHealthUi(healthAvailability)

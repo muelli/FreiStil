@@ -10,11 +10,15 @@ import androidx.core.content.ContextCompat
 
 object Libre3Permissions {
 
-    fun required(sdkInt: Int = Build.VERSION.SDK_INT): List<String> = buildList {
-        add(Manifest.permission.BLUETOOTH_SCAN)
-        add(Manifest.permission.BLUETOOTH_CONNECT)
-        if (sdkInt >= Build.VERSION_CODES.TIRAMISU) {
-            add(Manifest.permission.POST_NOTIFICATIONS)
+    fun required(sdkInt: Int = Build.VERSION.SDK_INT): List<String> {
+        // D73: the demo has no sensor and asks for no permission.
+        if (BuildConfig.DEMO) return emptyList()
+        return buildList {
+            add(Manifest.permission.BLUETOOTH_SCAN)
+            add(Manifest.permission.BLUETOOTH_CONNECT)
+            if (sdkInt >= Build.VERSION_CODES.TIRAMISU) {
+                add(Manifest.permission.POST_NOTIFICATIONS)
+            }
         }
     }
 

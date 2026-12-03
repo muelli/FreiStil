@@ -2,6 +2,7 @@
 package io.github.muelli.freistil
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.calculateCentroid
@@ -89,21 +90,26 @@ fun HomeScreen(
     onScan: () -> Unit = {},
     onSettings: () -> Unit = {},
     onWindow: (Libre3GraphWindow) -> Unit = {},
+    // D73: the demo shows a banner and no scan button.
+    demo: Boolean = false,
 ) {
+    // Null hides every scan button.
+    val scan: (() -> Unit)? = onScan.takeUnless { demo }
     Surface(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
             TopRow(onSettings)
+            if (demo) DemoBanner()
             Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
                 if (ui.hasSensor) {
                     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                         if (maxWidth >= 600.dp) {
-                            WideLayout(ui, onScan, onWindow)
+                            WideLayout(ui, scan, onWindow)
                         } else {
-                            NarrowLayout(ui, onScan, onWindow)
+                            NarrowLayout(ui, scan, onWindow)
                         }
                     }
                 } else {
-                    NoSensorLayout(onScan)
+                    NoSensorLayout(scan)
                 }
             }
         }
@@ -126,7 +132,21 @@ private fun TopRow(onSettings: () -> Unit) {
 }
 
 @Composable
-private fun NoSensorLayout(onScan: () -> Unit) {
+private fun DemoBanner() {
+    Text(
+        stringResource(R.string.demo_banner),
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onTertiaryContainer,
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.tertiaryContainer)
+            .padding(12.dp),
+    )
+    Spacer(modifier = Modifier.height(8.dp))
+}
+
+@Composable
+private fun NoSensorLayout(onScan: (() -> Unit)?) {
     Column(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.Center,
@@ -134,15 +154,17 @@ private fun NoSensorLayout(onScan: () -> Unit) {
     ) {
         Text(stringResource(R.string.no_sensor), style = MaterialTheme.typography.titleMedium)
         Spacer(modifier = Modifier.height(16.dp))
-        Button(onClick = onScan) { Text(stringResource(R.string.home_scan_sensor)) }
-        Spacer(modifier = Modifier.height(16.dp))
+        if (onScan != null) {
+            Button(onClick = onScan) { Text(stringResource(R.string.home_scan_sensor)) }
+            Spacer(modifier = Modifier.height(16.dp))
+        }
         SafetyNotice()
     }
 }
 
 /** Wide window: value and status on the left, graph on the right. */
 @Composable
-private fun WideLayout(ui: Libre3HomeUi, onScan: () -> Unit, onWindow: (Libre3GraphWindow) -> Unit) {
+private fun WideLayout(ui: Libre3HomeUi, onScan: (() -> Unit)?, onWindow: (Libre3GraphWindow) -> Unit) {
     Column(modifier = Modifier.fillMaxSize()) {
         Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
             Column(
@@ -155,8 +177,10 @@ private fun WideLayout(ui: Libre3HomeUi, onScan: () -> Unit, onWindow: (Libre3Gr
             }
             GraphPanel(ui, onWindow, wide = true, modifier = Modifier.weight(2f).fillMaxHeight())
         }
-        Spacer(modifier = Modifier.height(8.dp))
-        ScanButton(onScan)
+        if (onScan != null) {
+            Spacer(modifier = Modifier.height(8.dp))
+            ScanButton(onScan)
+        }
         Spacer(modifier = Modifier.height(8.dp))
         SafetyNotice()
     }
@@ -164,7 +188,7 @@ private fun WideLayout(ui: Libre3HomeUi, onScan: () -> Unit, onWindow: (Libre3Gr
 
 /** Narrow window: one scrolling column. */
 @Composable
-private fun NarrowLayout(ui: Libre3HomeUi, onScan: () -> Unit, onWindow: (Libre3GraphWindow) -> Unit) {
+private fun NarrowLayout(ui: Libre3HomeUi, onScan: (() -> Unit)?, onWindow: (Libre3GraphWindow) -> Unit) {
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -173,7 +197,7 @@ private fun NarrowLayout(ui: Libre3HomeUi, onScan: () -> Unit, onWindow: (Libre3
         ValueBlock(ui)
         StatusBlock(ui)
         GraphPanel(ui, onWindow, wide = false, modifier = Modifier.fillMaxWidth())
-        ScanButton(onScan)
+        if (onScan != null) ScanButton(onScan)
         SafetyNotice()
     }
 }

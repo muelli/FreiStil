@@ -3,6 +3,7 @@
 <resources>
     <string name="app_name" translatable="false">FreiStil</string>
     <string name="no_sensor">No sensor connected</string>
+    <string name="demo_banner">Demo data. Not from a sensor.</string>
     <string name="safety_notice">Not a medical device. Do not make treatment decisions from this app. It has no alarms.</string>
     <string name="notification_channel_sensor">Sensor connection</string>
     <string name="sensor_state_idle">Not connected</string>

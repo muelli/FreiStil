@@ -47,9 +47,18 @@ class DemoFlavourTest {
     }
 
     @Test
-    fun noServiceAndOnlyTheMainScreen() {
-        assertThat(info.services.orEmpty()).isEmpty()
-        assertThat(info.activities.orEmpty().map { it.name })
-            .containsExactly("io.github.muelli.freistil.MainActivity")
+    fun noSensorOrHealthServiceOrHealthScreen() {
+        // Room may add its own service. The sensor and Health Connect services must not be there.
+        assertThat(info.services.orEmpty().map { it.name }).containsNoneOf(
+            "io.github.muelli.freistil.service.Libre3SensorService",
+            "androidx.health.platform.client.impl.sdkservice.HealthDataSdkService",
+        )
+        // Debug builds also hold the empty Compose test activity. The Health Connect screens must not be there.
+        val activities = info.activities.orEmpty().map { it.name }
+        assertThat(activities).contains("io.github.muelli.freistil.MainActivity")
+        assertThat(activities).containsNoneOf(
+            "io.github.muelli.freistil.health.Libre3HealthPrivacyActivity",
+            "io.github.muelli.freistil.health.Libre3HealthPermissionUsage",
+        )
     }
 }

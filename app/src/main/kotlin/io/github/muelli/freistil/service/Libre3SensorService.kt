@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.muelli.freistil.service
 
+import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -29,6 +30,8 @@ class Libre3SensorService : Service() {
     private var driver: Libre3CgmDriver? = null
 
     private val watcher = object : Libre3GlucoseWatcher {
+        // The demo flavour removes POST_NOTIFICATIONS and never starts this service (D73).
+        @SuppressLint("NotificationPermission")
         override fun onWarmup(state: Libre3WarmupState) {
             Libre3LiveState.warmup.value = state
             Libre3WidgetUpdater.requestUpdate(applicationContext)
@@ -49,6 +52,8 @@ class Libre3SensorService : Service() {
         notificationManager().createNotificationChannel(channel)
     }
 
+    // The demo flavour removes this service from its manifest and never starts it (D73).
+    @SuppressLint("ForegroundServiceType")
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
             driver?.shutdown()

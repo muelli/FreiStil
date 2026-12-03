@@ -47,10 +47,13 @@ android {
         targetSdk = 35
         versionCode = appVersionCode
         versionName = appVersionName
+        // D73: the demo flavour sets this to true. The app code checks it.
+        buildConfigField("boolean", "DEMO", "false")
     }
 
     // userImport: default, ships no key material, the only flavour F-Droid builds.
     // bundled: compiles in the material from the keymaterial/ submodule after a hash check.
+    // demo: made-up glucose, no sensor, no Bluetooth, NFC or Health Connect (D73).
     flavorDimensions += "material"
     productFlavors {
         create("userImport") {
@@ -61,6 +64,12 @@ android {
             dimension = "material"
             applicationIdSuffix = ".bundled"
             versionNameSuffix = "-bundled"
+        }
+        create("demo") {
+            dimension = "material"
+            applicationIdSuffix = ".demo"
+            versionNameSuffix = "-demo"
+            buildConfigField("boolean", "DEMO", "true")
         }
     }
 
@@ -80,7 +89,10 @@ android {
         includeInBundle = false
     }
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
@@ -108,6 +120,12 @@ tasks.configureEach {
 // debug-only dependency so it never reaches a release APK.
 tasks.configureEach {
     if (name.startsWith("test") && name.endsWith("ReleaseUnitTest")) enabled = false
+}
+
+// The shared tests check the sensor flavours. The demo changes that behaviour on purpose,
+// so its unit tests run only the demo package.
+tasks.withType<Test>().configureEach {
+    if (name.startsWith("testDemo")) filter { includeTestsMatching("io.github.muelli.freistil.demo.*") }
 }
 
 val prepareBundledKeyMaterial = registerPrepareKeyMaterial("prepareBundledKeyMaterial")
