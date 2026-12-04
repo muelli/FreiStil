@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: AndroidAPS contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Adapted from AndroidAPS-pr5446@1d4cb5d:plugins/libre3/src/commonMain/kotlin/app/aaps/plugins/libre3/identity/Libre3SensorStore.kt:
-// package renamed; AapsLock replaced by ReentrantLock; lines 13-76 (the two interfaces) are in Libre3SessionStores.kt.
+// package renamed; AapsLock replaced by ReentrantLock; lines 13-76 (the two interfaces) are in Libre3SessionStores.kt; WP28 adds the account ID (accountId, setAccountId).
 package io.github.muelli.freistil.protocol.identity
 
 import java.util.concurrent.locks.ReentrantLock
@@ -63,8 +63,16 @@ class Libre3SensorStore(
      * only has to be stable and different from other installs.
      */
     override fun receiverId(): Int = lock.withLock {
+        // A sensor that another app started answers only to its account ID.
+        val accountReceiverId = accountId()?.let { Libre3AccountId.receiverIdOf(it) }
+        if (accountReceiverId != null) {
+            Libre3Log.i("${Libre3LogMarkers.NFC}: receiver id from the account setting")
+            return accountReceiverId
+        }
         val storedUuid = identityPrefs.getString(KEY_APP_UUID)
-        if (storedUuid != null) return identityPrefs.getInt(KEY_RECEIVER_ID, Libre3NfcCommands.receiverIdFrom(storedUuid))
+        // The stored receiver id can hold an account ID after a scan.
+        // The install ID is always built again from the stored UUID.
+        if (storedUuid != null) return Libre3NfcCommands.receiverIdFrom(storedUuid)
         val uuid = Uuid.random().toString()
         val receiverId = Libre3NfcCommands.receiverIdFrom(uuid)
         val written = identityPrefs.editAndWait {
@@ -76,6 +84,24 @@ class Libre3SensorStore(
         check(written) { "the receiver id of this phone could not be stored" }
         Libre3Log.i("${Libre3LogMarkers.NFC}: new receiver id created for this install")
         return receiverId
+    }
+
+    /** The LibreView account ID as the user typed it, or null when none is set. */
+    fun accountId(): String? = identityPrefs.getString(KEY_ACCOUNT_ID)
+
+    /**
+     * Stores the LibreView account ID, or removes it when [text] is null or blank.
+     *
+     * @return true when the write really reached the disk. A text that is not a valid account ID
+     *   is refused and nothing is written.
+     */
+    fun setAccountId(text: String?): Boolean = lock.withLock {
+        // Blank text switches the account ID off. The install ID is used again.
+        if (text.isNullOrBlank()) {
+            return identityPrefs.editAndWait { remove(KEY_ACCOUNT_ID) }
+        }
+        if (Libre3AccountId.receiverIdOf(text) == null) return false
+        return identityPrefs.editAndWait { putString(KEY_ACCOUNT_ID, text.trim()) }
     }
 
     /**
@@ -372,6 +398,8 @@ class Libre3SensorStore(
         private const val KEY_PHASE5_RAW_KEY = "phase5_raw_key"
         private const val KEY_K_ENC = "k_enc"
         private const val KEY_IV_ENC = "iv_enc"
+        // Stored in the phone file, never in the slot file, because the phone has one identity.
+        private const val KEY_ACCOUNT_ID = "libreview_account_id"
 
         // Slot progress. Only a pre-soak slot writes these today, but they are plain per-file keys
         // and the production file simply never sets them.
