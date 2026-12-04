@@ -49,6 +49,8 @@ The tag runs [`release.yml`](.github/workflows/release.yml) (signed APK, `SHA256
 
 Every push to `main` publishes an `-rc` build, and every tag a stable build, to an F-Droid repository on GitHub Pages: `https://muelli.github.io/FreiStil/`. The F-Droid client does not auto-update to `-rc` builds. The workflow keeps the latest 5 stable and 2 `-rc` APKs and rewrites the `fdroid-repo` branch each run, so that branch must allow force pushes.
 
+Next to FreiStil, the repository carries three more apps, signed with the same key (D76): FreiStil Demo (made-up data, no sensor), FreiStil Bundled (key material built in, for testing) and FreiStil key material (the provider app that gives FreiStil its key material once).
+
 ## Signing
 
 Two identities, each derived from one high-entropy seed stored as a GitHub Actions secret: the **app key** (`APP_SIGNING_SEED`) and the **repository index key** (`FDROID_SIGNING_SEED`). [`scripts/derive-signing-key.py`](scripts/derive-signing-key.py) derives key, keystore, alias and passphrase; the public certificates are pinned in `signing/`. The seed is the key: back it up, and never change the derivation for an existing seed.

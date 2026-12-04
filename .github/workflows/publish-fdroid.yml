@@ -39,7 +39,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0  # versionCode is the commit count; no submodules: userImport flavour
+          fetch-depth: 0  # versionCode is the commit count
+          # D76: the bundled and provider apps read the keymaterial/ submodule. userImport never does.
+          submodules: true
 
       - name: Check required secrets
         id: gate
@@ -101,32 +103,41 @@ jobs:
           dependency-graph: disabled  # avoids classpath artifacts absent from verification-metadata
           cache-read-only: true  # tag runs reuse main's cache without churning it
 
-      - name: Build and sign release APK
+      - name: Build and sign release APKs
         if: steps.gate.outputs.ready == 'true'
         run: |
           set -euo pipefail
           pip install --quiet cryptography
-          ./gradlew :app:assembleUserImportRelease --stacktrace
+          # D76: the userImport app, plus the demo, bundled and provider apps, all signed with the app key.
+          ./gradlew :app:assembleUserImportRelease :app:assembleDemoRelease :app:assembleBundledRelease \
+            :keyprovider:assembleRelease --stacktrace
+          M=app/build/generated/keymaterial/keymaterial
+          python3 -I scripts/check_keymaterial.py absent "$M" \
+            app/build/outputs/apk/userImport/release/*.apk app/build/outputs/apk/demo/release/*.apk
+          python3 -I scripts/check_keymaterial.py present "$M" \
+            app/build/outputs/apk/bundled/release/*.apk keyprovider/build/outputs/apk/release/*.apk
           APP_PASS="$(SEED="$APP_SIGNING_SEED" scripts/derive-signing-key.py app "$RUNNER_TEMP/app.p12")"
           echo "::add-mask::$APP_PASS"
           export APP_PASS
           BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
           CODE="${{ steps.version.outputs.code }}"
-          if [ "${{ github.ref_type }}" == "tag" ]; then
-            APK_NAME="freistil-$CODE.apk"
-          else
-            APK_NAME="freistil-$CODE-rc.apk"
-          fi
-          UNSIGNED="app/build/outputs/apk/userImport/release/app-userImport-release-unsigned.apk"
-          ALIGNED="$RUNNER_TEMP/freistil-$CODE-aligned.apk"
-          SIGNED="$RUNNER_TEMP/$APK_NAME"
-          "$BUILD_TOOLS/zipalign" -f 4 "$UNSIGNED" "$ALIGNED"
-          "$BUILD_TOOLS/apksigner" sign \
-            --ks "$RUNNER_TEMP/app.p12" \
-            --ks-pass env:APP_PASS \
-            --ks-key-alias app \
-            --out "$SIGNED" "$ALIGNED"
-          echo "SIGNED_APK=$SIGNED" >> "$GITHUB_ENV"
+          if [ "${{ github.ref_type }}" == "tag" ]; then SUFFIX=""; else SUFFIX="-rc"; fi
+          SIGNED_DIR="$RUNNER_TEMP/signed"
+          mkdir -p "$SIGNED_DIR"
+          sign() {
+            local unsigned="$1" name="$2"
+            "$BUILD_TOOLS/zipalign" -f 4 "$unsigned" "$RUNNER_TEMP/aligned.apk"
+            "$BUILD_TOOLS/apksigner" sign \
+              --ks "$RUNNER_TEMP/app.p12" \
+              --ks-pass env:APP_PASS \
+              --ks-key-alias app \
+              --out "$SIGNED_DIR/$name" "$RUNNER_TEMP/aligned.apk"
+          }
+          sign app/build/outputs/apk/userImport/release/app-userImport-release-unsigned.apk "freistil-$CODE$SUFFIX.apk"
+          sign app/build/outputs/apk/demo/release/app-demo-release-unsigned.apk "freistil-demo-$CODE$SUFFIX.apk"
+          sign app/build/outputs/apk/bundled/release/app-bundled-release-unsigned.apk "freistil-bundled-$CODE$SUFFIX.apk"
+          sign keyprovider/build/outputs/apk/release/keyprovider-release-unsigned.apk "freistil-keyprovider-$CODE$SUFFIX.apk"
+          echo "SIGNED_DIR=$SIGNED_DIR" >> "$GITHUB_ENV"
           # Ensure fdroid's tools (aapt/apksigner) are on PATH.
           echo "$BUILD_TOOLS" >> "$GITHUB_PATH"
 
@@ -176,27 +187,18 @@ jobs:
           keypass: "${FDROID_PASS}"
           EOF
 
-          # Copy up to 5 most recent stable APKs and 2 recent RC APKs from the previous run
+          # Per app, copy up to 5 most recent stable APKs and 2 recent RC APKs from the previous run.
+          # The anchored names keep freistil-<code>.apk apart from freistil-demo-<code>.apk and the others.
           if [ -d old_site/fdroid/repo ]; then
-            for f in old_site/fdroid/repo/freistil-*.apk; do
-              [ -e "$f" ] || continue
-              if [[ "$f" == *"-rc.apk" ]]; then
-                echo "$f" >> rc_apks.txt
-              else
-                echo "$f" >> stable_apks.txt
-              fi
+            if [ "${{ github.ref_type }}" == "tag" ]; then KEEP_RC=2; else KEEP_RC=1; fi
+            for prefix in freistil freistil-demo freistil-bundled freistil-keyprovider; do
+              { ls old_site/fdroid/repo | grep -E "^${prefix}-[0-9]+\.apk$" | sort -V | tail -n 5 || true
+                ls old_site/fdroid/repo | grep -E "^${prefix}-[0-9]+-rc\.apk$" | sort -V | tail -n "$KEEP_RC" || true
+              } | while read -r f; do cp "old_site/fdroid/repo/$f" site/fdroid/repo/; done
             done
-            if [ -f stable_apks.txt ]; then
-              sort -V stable_apks.txt | tail -n 5 | xargs -I {} cp "{}" site/fdroid/repo/
-            fi
-            if [ -f rc_apks.txt ]; then
-              if [ "${{ github.ref_type }}" == "tag" ]; then KEEP_RC=2; else KEEP_RC=1; fi
-              sort -V rc_apks.txt | tail -n $KEEP_RC | xargs -I {} cp "{}" site/fdroid/repo/
-            fi
-            rm -f stable_apks.txt rc_apks.txt
           fi
 
-          cp "$SIGNED_APK" "site/fdroid/repo/$(basename "$SIGNED_APK")"
+          cp "$SIGNED_DIR"/*.apk site/fdroid/repo/
 
           # Feed the app's fastlane metadata (name, descriptions, icon) into the
           # repo so the F-Droid client shows a proper listing instead of stubs.
@@ -215,6 +217,14 @@ jobs:
           # into repo/icons/ directly does NOT work: update overwrites it with a
           # QR-code placeholder when the configured source file is missing.)
           cp "$FASTLANE/images/icon.png" site/fdroid/icon.png
+
+          # D76: the demo, bundled and provider apps get their own listing texts and the app icon.
+          for EXTRA in io.github.muelli.freistil.demo io.github.muelli.freistil.bundled io.github.muelli.freistil.keyprovider; do
+            mkdir -p "site/fdroid/metadata/$EXTRA/en-US/images"
+            cp fdroid/listings/"$EXTRA"/*.txt "site/fdroid/metadata/$EXTRA/en-US/"
+            cp "$FASTLANE/images/icon.png" "site/fdroid/metadata/$EXTRA/en-US/images/icon.png"
+            cp "fdroid/$EXTRA.yml" site/fdroid/metadata/
+          done
 
           # Write F-Droid metadata to enforce CurrentVersionCode (prevent auto-update to RC).
           mkdir -p site/fdroid/metadata
@@ -350,6 +360,7 @@ jobs:
         with:
           subject-path: |
             site/fdroid/repo/freistil-${{ steps.version.outputs.code }}*.apk
+            site/fdroid/repo/freistil-*-${{ steps.version.outputs.code }}*.apk
             site/fdroid/repo/entry.jar
 
       - name: Enable GitHub Pages (best-effort, first run only)
