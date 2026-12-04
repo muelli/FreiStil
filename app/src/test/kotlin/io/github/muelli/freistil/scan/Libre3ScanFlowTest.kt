@@ -89,7 +89,7 @@ class Libre3ScanFlowTest {
         fun text(failure: Libre3NfcFailure, code: Int? = null) = Libre3ScanMessages.textFor(Libre3ScanState.Failed(failure, code))
         assertThat(text(Libre3NfcFailure.NOT_A_LIBRE3_SENSOR)).isEqualTo(R.string.scan_error_not_sensor)
         assertThat(text(Libre3NfcFailure.SENSOR_REFUSED)).isEqualTo(R.string.scan_error_refused)
-        assertThat(text(Libre3NfcFailure.SENSOR_REFUSED, 0xB1)).isEqualTo(R.string.scan_error_refused_code)
+        assertThat(text(Libre3NfcFailure.SENSOR_REFUSED, 0xB2)).isEqualTo(R.string.scan_error_refused_code)
         assertThat(text(Libre3NfcFailure.LINK_LOST)).isEqualTo(R.string.scan_error_link_lost)
         assertThat(text(Libre3NfcFailure.PHONE_STORAGE_FAILED)).isEqualTo(R.string.scan_error_storage)
         assertThat(text(Libre3NfcFailure.SAME_SENSOR_OTHER_SLOT)).isEqualTo(R.string.scan_key_material_missing)

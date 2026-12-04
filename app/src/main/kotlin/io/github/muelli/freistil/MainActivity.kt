@@ -495,9 +495,21 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     LaunchedEffect(healthAvailability) { refreshHealthUi(healthAvailability) }
+                    // The demo has no sensor store. Its settings hide the account ID section (D73).
+                    val accountStore = remember {
+                        if (BuildConfig.DEMO) null else Libre3StoreFactory.sensorStore(applicationContext)
+                    }
+                    // Read the stored account ID once per visit. It is never logged.
+                    val accountId = remember { accountStore?.let { it.accountId() ?: "" } }
                     SettingsScreen(
                         unit = unit,
                         logLevel = logLevel,
+                        accountId = accountId,
+                        onAccountId = { text ->
+                            val saved = accountStore?.setAccountId(text) == true
+                            if (saved) Libre3Log.i(if (text.isNullOrBlank()) "Account ID cleared" else "Account ID set")
+                            saved
+                        },
                         onUnit = {
                             settings.unit = it
                             // The widget shows the unit too. Redraw it after the new unit is saved.

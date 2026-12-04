@@ -45,8 +45,8 @@ class ScanScreenTest {
 
     @Test
     fun aFailureKeepsTheWarningsAndShowsTheCode() {
-        show(Libre3ScanState.Failed(Libre3NfcFailure.SENSOR_REFUSED, 0xB1))
-        compose.onNodeWithText("The sensor refused the command (code B1). Scan again.").assertIsDisplayed()
+        show(Libre3ScanState.Failed(Libre3NfcFailure.SENSOR_REFUSED, 0xB2))
+        compose.onNodeWithText("The sensor refused the command (code B2). Scan again.").assertIsDisplayed()
         compose.onNodeWithText(newSensor).assertIsDisplayed()
     }
 

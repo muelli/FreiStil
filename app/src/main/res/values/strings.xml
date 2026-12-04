@@ -37,11 +37,21 @@
     <string name="scan_error_not_sensor">This tag is not a supported sensor.</string>
     <string name="scan_error_refused">The sensor refused the command. Scan again.</string>
     <string name="scan_error_refused_code">The sensor refused the command (code %1$s). Scan again.</string>
+    <string name="scan_error_account">The sensor refused this phone\'s receiver ID (code B1). If an app with a LibreView account started this sensor, enter the account ID in Settings. Then scan again.</string>
     <string name="scan_error_link_lost">The phone lost the sensor. Hold the phone still and scan again.</string>
     <string name="scan_error_storage">The phone could not store the sensor data. Nothing was sent to the sensor.</string>
     <string name="back">Back</string>
     <string name="settings_unit">Glucose unit</string>
     <string name="settings_log_level">Log level</string>
+    <!-- LibreView account ID section (WP28). Text states what the ID does. -->
+    <string name="settings_account">LibreView account</string>
+    <string name="settings_account_text">For a sensor that an app with a LibreView account started. Enter the AccountId, or the number that Juggluco shows. A sensor keeps the ID it got first. Change this only before a scan.</string>
+    <string name="settings_account_label">Account ID</string>
+    <string name="settings_account_save">Save account ID</string>
+    <string name="settings_account_clear">Clear account ID</string>
+    <string name="settings_account_invalid">This is not an account ID.</string>
+    <string name="settings_account_in_use">The phone sends the ID of this account.</string>
+    <string name="settings_account_not_in_use">The phone sends its own ID.</string>
     <string name="graph_marker">%1$s: %2$s %3$s</string>
     <string name="graph_span_hours">%1$d h</string>
     <string name="graph_now">Go to now</string>

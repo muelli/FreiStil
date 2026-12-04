@@ -15,11 +15,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -52,6 +57,8 @@ fun SettingsScreen(
     onHealthShowOthers: (Boolean) -> Unit = {},
     onShareReadings: (() -> Unit)? = null,
     onShareLog: (() -> Unit)? = null,
+    accountId: String? = null,
+    onAccountId: (String?) -> Boolean = { true },
 ) {
     Surface(modifier = modifier.fillMaxSize()) {
         Column(
@@ -76,6 +83,7 @@ fun SettingsScreen(
                 )
             }
             keyMaterial?.let { KeyMaterialSection(it, onImport) }
+            accountId?.let { AccountSection(it, onAccountId) }
             if (onExportReadings != null || onExportLog != null || onShareReadings != null || onShareLog != null) {
                 ExportSection(onExportReadings, onExportLog, onShareReadings, onShareLog)
             }
@@ -127,6 +135,40 @@ private fun KeyMaterialSection(state: Libre3KeyMaterialState, onImport: (() -> U
     if (onImport != null) {
         OutlinedButton(onClick = onImport) { Text(stringResource(R.string.import_key_material)) }
     }
+}
+
+// The field holds the saved ID. The status says whether the phone sends it.
+@Composable
+private fun AccountSection(saved: String, onSave: (String?) -> Boolean) {
+    var text by remember { mutableStateOf(saved) }
+    var inUse by remember { mutableStateOf(saved.isNotEmpty()) }
+    var invalid by remember { mutableStateOf(false) }
+    Text(stringResource(R.string.settings_account), style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.settings_account_text), style = MaterialTheme.typography.bodyLarge)
+    OutlinedTextField(
+        value = text,
+        onValueChange = { text = it },
+        label = { Text(stringResource(R.string.settings_account_label)) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    OutlinedButton(onClick = {
+        // The store checks the text. A refused text keeps the saved ID.
+        val accepted = onSave(text)
+        invalid = !accepted
+        if (accepted) inUse = text.isNotBlank()
+    }) { Text(stringResource(R.string.settings_account_save)) }
+    if (invalid) {
+        Text(stringResource(R.string.settings_account_invalid), style = MaterialTheme.typography.bodyLarge)
+    }
+    OutlinedButton(onClick = {
+        onSave(null)
+        text = ""
+        invalid = false
+        inUse = false
+    }) { Text(stringResource(R.string.settings_account_clear)) }
+    val status = if (inUse) R.string.settings_account_in_use else R.string.settings_account_not_in_use
+    Text(stringResource(status), style = MaterialTheme.typography.bodyLarge)
 }
 
 // Each button shows only when its action is set.
