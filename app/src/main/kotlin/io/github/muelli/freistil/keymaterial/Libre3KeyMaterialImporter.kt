@@ -47,6 +47,15 @@ sealed interface Libre3ImportResult {
     data class Mismatch(val names: List<String>) : Libre3ImportResult
 }
 
+/** A name for the log. R8 renames the classes in a release build, so the class name is not usable. */
+fun Libre3ImportResult.logName(): String = when (this) {
+    Libre3ImportResult.Done -> "Done"
+    Libre3ImportResult.NotAZip -> "NotAZip"
+    Libre3ImportResult.TooLarge -> "TooLarge"
+    is Libre3ImportResult.Missing -> "Missing(${names.size})"
+    is Libre3ImportResult.Mismatch -> "Mismatch(${names.size})"
+}
+
 /** Imports the key material from one ZIP. Saves the folder only when every file matches. */
 class Libre3KeyMaterialImporter(
     private val manifest: Libre3KeyMaterialManifest,

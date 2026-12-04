@@ -6,6 +6,8 @@
 package io.github.muelli.freistil.transport.nfc
 
 import com.google.common.truth.Truth.assertThat
+import io.github.muelli.freistil.protocol.Libre3Log
+import io.github.muelli.freistil.protocol.Libre3LogSink
 import io.github.muelli.freistil.protocol.identity.Libre3IdentityStore
 import io.github.muelli.freistil.protocol.identity.Libre3SensorIdentity
 import io.github.muelli.freistil.protocol.nfc.Libre3NfcException
@@ -71,6 +73,22 @@ class Libre3NfcScanGateTest {
         assertThat(outcome).isEqualTo(Libre3NfcScanOutcome.Failed(Libre3NfcFailure.SENSOR_REFUSED, sensorCode = 0xB1))
         assertThat(store.saveCount).isEqualTo(0)
         assertThat(gate.handle(FakeTag(RUNNING_SENSOR, TAKEOVER_ANSWER))).isInstanceOf(Libre3NfcScanOutcome.Stored::class.java)
+    }
+
+    // WP14 log of 2026-12-04: the code reached the screen but not the log.
+    @Test
+    fun theLogLineOfAnErrorAnswerCarriesTheCode() {
+        val lines = mutableListOf<String>()
+        val oldSink = Libre3Log.sink
+        Libre3Log.sink = Libre3LogSink { _, message, _ -> lines.add(message) }
+        try {
+            gate.handle(FakeTag(RUNNING_SENSOR, "00a501b1"))
+        } finally {
+            Libre3Log.sink = oldSink
+        }
+        val line = lines.single { "NFC scan failed" in it }
+        assertThat(line).contains("sensor code 0xB1")
+        assertThat(line).endsWith("answer starts 00a501")
     }
 
     @Test

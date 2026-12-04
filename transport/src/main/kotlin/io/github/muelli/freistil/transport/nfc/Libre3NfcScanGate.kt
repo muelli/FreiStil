@@ -64,9 +64,12 @@ class Libre3NfcScanGate(private val session: Libre3NfcSession) {
             return Libre3NfcScanOutcome.Failed(Libre3NfcFailure.NOT_A_LIBRE3_SENSOR, null)
         }
         var sensorCode: Int? = null
+        // First bytes of the last answer, for the log. Later bytes can hold the BLE PIN.
+        var answerHead = ""
         return try {
             val result = session.scan { frame ->
                 val answer = tag.transceive(frame)
+                answerHead = answer.take(ANSWER_HEAD_BYTES).joinToString("") { "%02x".format(it) }
                 Libre3NfcRefusal.errorCode(answer)?.let { sensorCode = it }
                 Libre3NfcCommands.checkAnswerFlag(answer)
             }
@@ -74,7 +77,9 @@ class Libre3NfcScanGate(private val session: Libre3NfcSession) {
             Libre3NfcScanOutcome.Stored(result)
         } catch (e: Libre3NfcException) {
             // The message is for the log and for support, never for the screen.
-            Libre3Log.e("${Libre3LogMarkers.ERROR}: NFC scan failed, ${e.message}")
+            // The sensor code is no secret. Support needs it to read the log.
+            val code = sensorCode?.let { ", sensor code 0x%02X".format(it) }.orEmpty()
+            Libre3Log.e("${Libre3LogMarkers.ERROR}: NFC scan failed, ${e.message}$code, answer starts $answerHead")
             busy.set(false)
             Libre3NfcScanOutcome.Failed(e.failure, sensorCode)
         } catch (e: Exception) {
@@ -82,5 +87,10 @@ class Libre3NfcScanGate(private val session: Libre3NfcSession) {
             busy.set(false)
             Libre3NfcScanOutcome.Failed(Libre3NfcFailure.LINK_LOST, null)
         }
+    }
+
+    private companion object {
+        // Flag, A5 and status byte. The answers carry nothing secret before these.
+        const val ANSWER_HEAD_BYTES = 3
     }
 }
