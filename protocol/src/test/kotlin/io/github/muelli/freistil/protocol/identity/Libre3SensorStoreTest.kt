@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Lead's tests for the ported sensor store (WP11a). The base has no tests for it; these check the
 // rules its comments state: a stable receiver ID, write-then-ready, keys dropped on a new serial.
+// WP28 (lead, rule 3): the LibreView account ID replaces the install ID while it is set.
 package io.github.muelli.freistil.protocol.identity
 
 import com.google.common.truth.Truth.assertThat
@@ -33,11 +34,11 @@ class Libre3SensorStoreTest {
         }
     }
 
-    private fun identity(serial: String = "3RRC989AQQ") = Libre3SensorIdentity(
+    private fun identity(serial: String = "3RRC989AQQ", receiverId: Int = 42) = Libre3SensorIdentity(
         serialNumber = serial,
         bleAddress = "AA:BB:CC:DD:EE:FF",
         blePin = byteArrayOf(1, 2, 3, 4),
-        receiverId = 42,
+        receiverId = receiverId,
         generation = 0,
         warmupMinutes = 60,
         wearDurationMinutes = 20160,
@@ -116,5 +117,53 @@ class Libre3SensorStoreTest {
         store.saveIdentityAndWait(identity())
         store.savePhase5RawKeyAndWait(ByteArray(15))
         assertThat(store.loadSessionKeys().phase5RawKey).isNull()
+    }
+
+    @Test
+    fun theAccountIdReplacesTheInstallId() {
+        val store = Libre3SensorStore(MemoryPrefs())
+        assertThat(store.accountId()).isNull()
+        assertThat(store.setAccountId(" 123456789 ")).isTrue()
+        assertThat(store.accountId()).isEqualTo("123456789")
+        assertThat(store.receiverId()).isEqualTo(123456789)
+    }
+
+    @Test
+    fun clearingTheAccountIdBringsBackTheInstallId() {
+        val store = Libre3SensorStore(MemoryPrefs())
+        val installId = store.receiverId()
+        store.setAccountId("123456789")
+        // A scan with the account ID stores that ID with the sensor.
+        store.saveIdentityAndWait(identity(receiverId = 123456789))
+        assertThat(store.loadIdentity()!!.receiverId).isEqualTo(123456789)
+        assertThat(store.setAccountId(null)).isTrue()
+        assertThat(store.accountId()).isNull()
+        assertThat(store.receiverId()).isEqualTo(installId)
+        assertThat(store.setAccountId("123456789")).isTrue()
+        assertThat(store.setAccountId("   ")).isTrue()
+        assertThat(store.receiverId()).isEqualTo(installId)
+    }
+
+    @Test
+    fun anInvalidAccountIdIsNotStored() {
+        val store = Libre3SensorStore(MemoryPrefs())
+        val installId = store.receiverId()
+        assertThat(store.setAccountId("äbc")).isFalse()
+        assertThat(store.accountId()).isNull()
+        assertThat(store.receiverId()).isEqualTo(installId)
+    }
+
+    @Test
+    fun aFailedAccountIdWriteIsReported() {
+        assertThat(Libre3SensorStore(MemoryPrefs(failWrites = true)).setAccountId("123456789")).isFalse()
+    }
+
+    @Test
+    fun theAccountIdBelongsToThePhoneNotToASlot() {
+        val phone = MemoryPrefs()
+        val slot = MemoryPrefs()
+        assertThat(Libre3SensorStore(slot, phone, "slot").setAccountId("abc")).isTrue()
+        assertThat(slot.values).isEmpty()
+        assertThat(Libre3SensorStore(phone).receiverId()).isEqualTo(0x431C7440)
     }
 }
