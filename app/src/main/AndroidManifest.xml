@@ -13,6 +13,9 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.health.READ_BLOOD_GLUCOSE" />
     <uses-permission android:name="android.permission.health.WRITE_BLOOD_GLUCOSE" />
+    <!-- D79: exact wake-ups for the alarm check. Android 12 needs the first; 13 and later need the second. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 
     <!-- On Android 12 and 13, connect-client 1.1.0 looks up this package.
          Android 11 and later hide packages without a queries entry. -->
@@ -63,6 +66,8 @@
             android:name=".service.Libre3SensorService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
+        <!-- D79: runs the alarm check on a wake-up and on the snooze button. Not exported. -->
+        <receiver android:name=".alarm.Libre3AlarmReceiver" android:exported="false" />
         <receiver
             android:name=".widget.Libre3WidgetProvider"
             android:exported="false">

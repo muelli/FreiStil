@@ -54,6 +54,7 @@ import io.github.muelli.freistil.health.Libre3HealthMirror
 import io.github.muelli.freistil.health.Libre3HealthPrefs
 import io.github.muelli.freistil.health.Libre3HealthSwitches
 import io.github.muelli.freistil.health.Libre3OtherGlucose
+import io.github.muelli.freistil.alarm.Libre3AlarmGraph
 import io.github.muelli.freistil.alarm.Libre3AlarmSettings
 import io.github.muelli.freistil.protocol.nfc.Libre3NfcSession
 import io.github.muelli.freistil.scan.Libre3ScanFlow
@@ -514,6 +515,7 @@ class MainActivity : ComponentActivity() {
                             if (saved) {
                                 alarmConfig = next
                                 Libre3Log.i("Alarm settings saved")
+                                Libre3AlarmGraph.requestCheck(applicationContext)
                             }
                             saved
                         },

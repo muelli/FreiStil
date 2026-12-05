@@ -4,7 +4,7 @@
     <string name="app_name" translatable="false">FreiStil</string>
     <string name="no_sensor">No sensor connected</string>
     <string name="demo_banner">Demo data. Not from a sensor.</string>
-    <string name="safety_notice">Not a medical device. Do not make treatment decisions from this app. It has no alarms.</string>
+    <string name="safety_notice">Not a medical device. Do not make treatment decisions from this app. Alarms can fail. Do not rely on them alone.</string>
     <string name="notification_channel_sensor">Sensor connection</string>
     <string name="sensor_state_idle">Not connected</string>
     <string name="sensor_state_pairing">Pairing</string>
@@ -109,4 +109,13 @@
     <string name="settings_alarms_signal_loss_field">Signal loss after (minutes)</string>
     <string name="settings_alarms_save">Save alarm limits</string>
     <string name="settings_alarms_invalid">These limits are not valid.</string>
+    <!-- D79: alarm notifications and their sound. -->
+    <string name="alarm_channel_urgent">Urgent low alarm</string>
+    <string name="alarm_channel_glucose">Glucose alarms</string>
+    <string name="alarm_title_urgent_low">Urgent low</string>
+    <string name="alarm_title_low">Low glucose</string>
+    <string name="alarm_title_high">High glucose</string>
+    <string name="alarm_title_signal_loss">No sensor signal</string>
+    <string name="alarm_text_signal_loss">No new reading from the sensor.</string>
+    <string name="alarm_snooze">Snooze</string>
 </resources>

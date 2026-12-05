@@ -13,6 +13,7 @@ import android.content.pm.ServiceInfo
 import android.os.IBinder
 import androidx.annotation.StringRes
 import io.github.muelli.freistil.MainActivity
+import io.github.muelli.freistil.alarm.Libre3AlarmGraph
 import io.github.muelli.freistil.R
 import io.github.muelli.freistil.protocol.Libre3CgmDriver
 import io.github.muelli.freistil.protocol.Libre3GlucoseSample
@@ -64,6 +65,8 @@ class Libre3SensorService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        // Plans the next alarm check after a restart of the service.
+        Libre3AlarmGraph.requestCheck(applicationContext)
         startForeground(
             NOTIFICATION_ID,
             notification(getString(textFor(Libre3WarmupState.Phase.IDLE))),

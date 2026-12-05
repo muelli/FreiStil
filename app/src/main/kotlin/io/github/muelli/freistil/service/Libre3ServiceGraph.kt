@@ -2,6 +2,8 @@
 package io.github.muelli.freistil.service
 
 import android.content.Context
+import io.github.muelli.freistil.alarm.Libre3AlarmGraph
+import io.github.muelli.freistil.alarm.Libre3AlarmWatcher
 import io.github.muelli.freistil.health.Libre3HealthMirror
 import io.github.muelli.freistil.protocol.Libre3CgmDriver
 import io.github.muelli.freistil.protocol.Libre3CgmDriverReal
@@ -44,6 +46,8 @@ object Libre3AppGraph : Libre3ServiceGraph {
         mirror.start()
         // The store must save the reading first. The widget then reads it from the store.
         driver.addDataWatcher(Libre3WidgetWatcher { Libre3WidgetUpdater.requestUpdate(appContext) })
+        // The store saves the reading first. The alarm check then reads it from the store.
+        driver.addDataWatcher(Libre3AlarmWatcher { Libre3AlarmGraph.requestCheck(appContext) })
         return driver
     }
 }

@@ -13,12 +13,15 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" tools:node="remove" />
     <uses-permission android:name="android.permission.health.READ_BLOOD_GLUCOSE" tools:node="remove" />
     <uses-permission android:name="android.permission.health.WRITE_BLOOD_GLUCOSE" tools:node="remove" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" tools:node="remove" />
 
     <queries>
         <package android:name="com.google.android.apps.healthdata" tools:node="remove" />
     </queries>
 
     <application>
+        <receiver android:name=".alarm.Libre3AlarmReceiver" tools:node="remove" />
         <activity android:name=".health.Libre3HealthPrivacyActivity" tools:node="remove" />
         <activity-alias android:name=".health.Libre3HealthPermissionUsage" tools:node="remove" />
         <service android:name=".service.Libre3SensorService" tools:node="remove" />
