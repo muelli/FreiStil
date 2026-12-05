@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Written by the lead before the implementation (WP25c, rule 3). Read-only for the implementing worker.
 // D73: the demo app shows made-up readings with a banner, starts no service and offers no scan,
-// import or Health Connect, and no account ID (WP28).
+// import or Health Connect, and no account ID (WP28) or alarms (WP29).
 package io.github.muelli.freistil.demo
 
 import androidx.compose.ui.test.assertCountEquals
@@ -70,6 +70,7 @@ class DemoMainActivityTest {
             compose.onAllNodesWithText(text(R.string.import_key_material)).assertCountEquals(0)
             compose.onAllNodesWithText(text(R.string.settings_health)).assertCountEquals(0)
             compose.onAllNodesWithText(text(R.string.settings_account)).assertCountEquals(0)
+            compose.onAllNodesWithText(text(R.string.settings_alarms)).assertCountEquals(0)
         }
     }
 }
