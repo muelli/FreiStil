@@ -1,0 +1,18 @@
+FreiStil Bundled (io.github.muelli.freistil.bundled): software-freedom report (versionCode 158)
+Generated 2026-12-05 16:48:48Z by GitHub Actions.
+
+== F-Droid scanner (fdroidserver 2.4.6) ==
+Command: fdroid scanner --exit-code freistil-bundled-158-rc.apk
+Result: PASS. No known non-free classes, trackers, or extra signing blocks.
+
+    2026-12-05 16:48:46,888 INFO: Scanning APK with dexdump for known non-free classes.
+    2026-12-05 16:48:48,658 INFO: Scanning APK for extra signing blocks.
+
+== Bundled native libraries ==
+    lib/arm64-v8a/libandroidx.graphics.path.so  (9952 bytes)
+    lib/armeabi-v7a/libandroidx.graphics.path.so  (7224 bytes)
+    lib/x86/libandroidx.graphics.path.so  (8312 bytes)
+    lib/x86_64/libandroidx.graphics.path.so  (10104 bytes)
+
+All code is built from public source; licensing is documented in the
+project repository (LICENSE, NOTICE): https://github.com/muelli/FreiStil

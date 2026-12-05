@@ -1,0 +1,7 @@
+FreiStil reads FreeStyle Libre 3 and Libre 3 Plus sensors directly over NFC and Bluetooth LE. It needs no account and no cloud, and has no INTERNET permission. It can warn of low, high and urgent low glucose and of a lost signal.
+
+<b>Not a medical device.</b> FreiStil is unofficial and not affiliated with Abbott. Readings may be wrong or stale. Do not make treatment decisions from it. Its alarms can fail; do not rely on them alone. While FreiStil owns a sensor, the official app stays silent.
+
+You may need a key to read your sensor. You can import such a key.
+
+Status: in development. Nothing has been confirmed on a real sensor yet.
