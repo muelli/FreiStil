@@ -30,11 +30,11 @@ class Libre3ScanFlow(private val keyMaterialReady: () -> Boolean) {
     }
 
     /** A veto failure means the key material is missing. */
-    fun onFailed(failure: Libre3NfcFailure, sensorCode: Int?): Libre3ScanState {
+    fun onFailed(failure: Libre3NfcFailure, sensorCode: Int?, sensorEnded: Boolean = false): Libre3ScanState {
         state = if (failure == Libre3NfcFailure.SAME_SENSOR_OTHER_SLOT) {
             Libre3ScanState.KeyMaterialMissing
         } else {
-            Libre3ScanState.Failed(failure, sensorCode)
+            Libre3ScanState.Failed(failure, sensorCode, sensorEnded)
         }
         return state
     }

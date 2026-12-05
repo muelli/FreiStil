@@ -40,14 +40,15 @@ class Libre3NfcReader(private val gate: Libre3NfcScanGate) {
      *
      * @param onResult called on the main thread when a sensor was read and stored.
      * @param onError called on the main thread when the scan failed, with the reason the screen
-     *   should translate, and the code of the sensor's error answer, or null.
+     *   should translate, the code of the sensor's error answer or null, and whether the sensor
+     *   has ended (D83). An ended sensor needs a new sensor, so a new scan does not help.
      *   Details for support stay in the log.
      * @return false when this phone has no NFC or NFC is switched off, so the screen can say so.
      */
     fun enable(
         activity: Activity,
         onResult: (Libre3NfcScanResult) -> Unit,
-        onError: (Libre3NfcFailure, Int?) -> Unit,
+        onError: (Libre3NfcFailure, Int?, Boolean) -> Unit,
     ): Boolean {
         val nfcAdapter = NfcAdapter.getDefaultAdapter(activity) ?: return false
         if (!nfcAdapter.isEnabled) return false
@@ -88,7 +89,7 @@ class Libre3NfcReader(private val gate: Libre3NfcScanGate) {
         activity: Activity,
         tag: Tag,
         onResult: (Libre3NfcScanResult) -> Unit,
-        onError: (Libre3NfcFailure, Int?) -> Unit,
+        onError: (Libre3NfcFailure, Int?, Boolean) -> Unit,
     ) {
         val nfcV = NfcV.get(tag)
         if (nfcV == null) {
@@ -115,7 +116,7 @@ class Libre3NfcReader(private val gate: Libre3NfcScanGate) {
         activity: Activity,
         outcome: Libre3NfcScanOutcome,
         onResult: (Libre3NfcScanResult) -> Unit,
-        onError: (Libre3NfcFailure, Int?) -> Unit,
+        onError: (Libre3NfcFailure, Int?, Boolean) -> Unit,
     ) {
         when (outcome) {
             is Libre3NfcScanOutcome.Stored -> deliverOnMain(activity) {
@@ -125,7 +126,7 @@ class Libre3NfcReader(private val gate: Libre3NfcScanGate) {
                 onResult(outcome.result)
             }
             is Libre3NfcScanOutcome.Failed -> deliverOnMain(activity) {
-                onError(outcome.failure, outcome.sensorCode)
+                onError(outcome.failure, outcome.sensorCode, outcome.sensorEnded)
             }
             Libre3NfcScanOutcome.Ignored -> Unit
         }

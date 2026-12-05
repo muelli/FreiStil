@@ -22,16 +22,20 @@ object Libre3ScanMessages {
     }
 
     @StringRes
-    private fun failureText(state: Libre3ScanState.Failed): Int = when (state.failure) {
-        Libre3NfcFailure.NOT_A_LIBRE3_SENSOR -> R.string.scan_error_not_sensor
-        Libre3NfcFailure.SENSOR_REFUSED -> when (state.sensorCode) {
-            SENSOR_CODE_ACCOUNT_REFUSED -> R.string.scan_error_account
-            null -> R.string.scan_error_refused
-            else -> R.string.scan_error_refused_code
+    private fun failureText(state: Libre3ScanState.Failed): Int = when {
+        // The gate decides that the sensor has ended. The screen does not read the codes.
+        state.sensorEnded -> R.string.scan_error_ended
+        else -> when (state.failure) {
+            Libre3NfcFailure.NOT_A_LIBRE3_SENSOR -> R.string.scan_error_not_sensor
+            Libre3NfcFailure.SENSOR_REFUSED -> when (state.sensorCode) {
+                SENSOR_CODE_ACCOUNT_REFUSED -> R.string.scan_error_account
+                null -> R.string.scan_error_refused
+                else -> R.string.scan_error_refused_code
+            }
+            Libre3NfcFailure.LINK_LOST -> R.string.scan_error_link_lost
+            Libre3NfcFailure.PHONE_STORAGE_FAILED -> R.string.scan_error_storage
+            Libre3NfcFailure.SAME_SENSOR_OTHER_SLOT -> R.string.scan_key_material_missing
         }
-        Libre3NfcFailure.LINK_LOST -> R.string.scan_error_link_lost
-        Libre3NfcFailure.PHONE_STORAGE_FAILED -> R.string.scan_error_storage
-        Libre3NfcFailure.SAME_SENSOR_OTHER_SLOT -> R.string.scan_key_material_missing
     }
 
     /** Two upper-case hex digits. */

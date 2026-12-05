@@ -25,8 +25,16 @@ sealed interface Libre3NfcScanOutcome {
     /**
      * The scan failed. [sensorCode] is the code of an activation error answer
      * (Libre3NfcRefusal.errorCode), else null.
+     *
+     * [sensorEnded] is true when the sensor has ended for good (D83). The user must then use a
+     * new sensor, and another scan of this sensor does not help. It is set for a patch info
+     * state of 0x05, 0x06 or 0x08, and for an activation error code of 0xB0 or 0xB2.
      */
-    data class Failed(val failure: Libre3NfcFailure, val sensorCode: Int?) : Libre3NfcScanOutcome
+    data class Failed(
+        val failure: Libre3NfcFailure,
+        val sensorCode: Int?,
+        val sensorEnded: Boolean = false,
+    ) : Libre3NfcScanOutcome
 }
 
 /**
@@ -64,6 +72,7 @@ class Libre3NfcScanGate(private val session: Libre3NfcSession) {
             return Libre3NfcScanOutcome.Failed(Libre3NfcFailure.NOT_A_LIBRE3_SENSOR, null)
         }
         var sensorCode: Int? = null
+        var endedByState = false
         // First bytes of the last answer, for the log. Later bytes can hold the BLE PIN.
         var answerHead = ""
         return try {
@@ -71,7 +80,19 @@ class Libre3NfcScanGate(private val session: Libre3NfcSession) {
                 val answer = tag.transceive(frame)
                 answerHead = answer.take(ANSWER_HEAD_BYTES).joinToString("") { "%02x".format(it) }
                 Libre3NfcRefusal.errorCode(answer)?.let { sensorCode = it }
-                Libre3NfcCommands.checkAnswerFlag(answer)
+                val checked = Libre3NfcCommands.checkAnswerFlag(answer)
+                if (frame.contentEquals(Libre3NfcCommands.patchInfoFrame())) {
+                    // An ended sensor must get no A0 or A8. The throw stops the session here.
+                    val state = patchInfoState(checked)
+                    if (state != null && state in ENDED_STATES) {
+                        endedByState = true
+                        throw Libre3NfcException(
+                            "sensor has ended, state=0x%02X".format(state),
+                            Libre3NfcFailure.SENSOR_REFUSED,
+                        )
+                    }
+                }
+                checked
             }
             finished.set(true)
             Libre3NfcScanOutcome.Stored(result)
@@ -81,7 +102,8 @@ class Libre3NfcScanGate(private val session: Libre3NfcSession) {
             val code = sensorCode?.let { ", sensor code 0x%02X".format(it) }.orEmpty()
             Libre3Log.e("${Libre3LogMarkers.ERROR}: NFC scan failed, ${e.message}$code, answer starts $answerHead")
             busy.set(false)
-            Libre3NfcScanOutcome.Failed(e.failure, sensorCode)
+            val codeEnded = sensorCode?.let { it in ENDED_CODES } == true
+            Libre3NfcScanOutcome.Failed(e.failure, sensorCode, sensorEnded = endedByState || codeEnded)
         } catch (e: Exception) {
             Libre3Log.e("${Libre3LogMarkers.ERROR}: NFC link failed, ${e.javaClass.simpleName}")
             busy.set(false)
@@ -89,8 +111,25 @@ class Libre3NfcScanGate(private val session: Libre3NfcSession) {
         }
     }
 
+    /**
+     * The patch info state byte, or null when the answer does not parse.
+     * A parse failure is left to the session, which reports it as before.
+     */
+    private fun patchInfoState(answer: ByteArray): Int? =
+        try {
+            Libre3NfcCommands.parsePatchInfo(answer).state.toInt() and 0xFF
+        } catch (e: Exception) {
+            null
+        }
+
     private companion object {
         // Flag, A5 and status byte. The answers carry nothing secret before these.
         const val ANSWER_HEAD_BYTES = 3
+
+        // Expired, terminated, terminated after error (D83): DiaBLE@e6a909c:DiaBLE/Libre3.swift:17-39.
+        val ENDED_STATES = setOf(0x05, 0x06, 0x08)
+
+        // Error codes of an ended sensor (D83): DiaBLE@e6a909c:DiaBLE/Libre3.swift:1099-1100, 1110.
+        val ENDED_CODES = setOf(0xB0, 0xB2)
     }
 }

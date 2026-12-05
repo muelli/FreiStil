@@ -40,6 +40,8 @@
     <string name="scan_error_account">The sensor refused this phone\'s receiver ID (code B1). If an app with a LibreView account started this sensor, enter the account ID in Settings. Then scan again.</string>
     <string name="scan_error_link_lost">The phone lost the sensor. Hold the phone still and scan again.</string>
     <string name="scan_error_storage">The phone could not store the sensor data. Nothing was sent to the sensor.</string>
+    <!-- D83 -->
+    <string name="scan_error_ended">This sensor has ended. Scanning again does not help. Use a new sensor.</string>
     <string name="back">Back</string>
     <string name="settings_unit">Glucose unit</string>
     <string name="settings_log_level">Log level</string>

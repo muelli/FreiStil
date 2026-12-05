@@ -640,7 +640,7 @@ class MainActivity : ComponentActivity() {
                 scanState = scanFlow.onStored()
                 startServiceIfReady()
             },
-            onError = { failure, code -> scanState = scanFlow.onFailed(failure, code) },
+            onError = { failure, code, ended -> scanState = scanFlow.onFailed(failure, code, ended) },
         )
         if (!on) scanState = scanFlow.start(nfcOn = false)
     }

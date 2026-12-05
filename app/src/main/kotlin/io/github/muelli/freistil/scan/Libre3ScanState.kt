@@ -29,8 +29,15 @@ sealed interface Libre3ScanState {
         override val readerOn = false
     }
 
-    /** The scan failed. The gate opens again, so the user can scan again. */
-    data class Failed(val failure: Libre3NfcFailure, val sensorCode: Int?) : Libre3ScanState {
+    /**
+     * The scan failed. The gate opens again, so the user can scan again.
+     * [sensorEnded] means the sensor has ended (D83). The user must use a new sensor.
+     */
+    data class Failed(
+        val failure: Libre3NfcFailure,
+        val sensorCode: Int?,
+        val sensorEnded: Boolean = false,
+    ) : Libre3ScanState {
         override val readerOn = true
     }
 }
