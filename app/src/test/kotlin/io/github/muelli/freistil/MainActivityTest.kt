@@ -82,6 +82,8 @@ class MainActivityTest {
     fun theSettingsButtonOpensTheSettingsAndBackReturns() {
         compose.onNodeWithContentDescription("Settings").performClick()
         compose.onNodeWithText("Glucose unit").assertIsDisplayed()
+        // The alarm sound test is only in the demo app (WP30, D81).
+        compose.onNodeWithText("Alarm sounds").assertDoesNotExist()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithText("No sensor connected").assertIsDisplayed()
     }
