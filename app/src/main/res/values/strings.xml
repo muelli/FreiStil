@@ -109,6 +109,12 @@
     <string name="settings_alarms_signal_loss_field">Signal loss after (minutes)</string>
     <string name="settings_alarms_save">Save alarm limits</string>
     <string name="settings_alarms_invalid">These limits are not valid.</string>
+    <!-- D81: the demo app plays the alarm sounds on request. -->
+    <string name="settings_alarm_sounds">Alarm sounds</string>
+    <string name="settings_alarm_sounds_text">Urgent low uses the alarm sound and plays in silent mode. Other alarms use the notification sound and follow the phone mode.</string>
+    <string name="settings_alarm_sound_urgent">Test urgent low sound</string>
+    <string name="settings_alarm_sound_normal">Test alarm sound</string>
+    <string name="settings_alarm_sound_stop">Stop sound</string>
     <!-- D79: alarm notifications and their sound. -->
     <string name="alarm_channel_urgent">Urgent low alarm</string>
     <string name="alarm_channel_glucose">Glucose alarms</string>

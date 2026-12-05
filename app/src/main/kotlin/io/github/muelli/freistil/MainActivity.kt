@@ -16,6 +16,7 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.health.connect.client.PermissionController
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
@@ -56,6 +57,8 @@ import io.github.muelli.freistil.health.Libre3HealthSwitches
 import io.github.muelli.freistil.health.Libre3OtherGlucose
 import io.github.muelli.freistil.alarm.Libre3AlarmGraph
 import io.github.muelli.freistil.alarm.Libre3AlarmSettings
+import io.github.muelli.freistil.alarm.Libre3AlarmTestSound
+import io.github.muelli.freistil.alarm.Libre3AlarmTestSounds
 import io.github.muelli.freistil.protocol.nfc.Libre3NfcSession
 import io.github.muelli.freistil.scan.Libre3ScanFlow
 import io.github.muelli.freistil.scan.Libre3ScanState
@@ -508,6 +511,14 @@ class MainActivity : ComponentActivity() {
                         if (BuildConfig.DEMO) null else Libre3AlarmSettings(applicationContext)
                     }
                     var alarmConfig by remember { mutableStateOf(alarmSettings?.config) }
+                    // The demo plays the alarm sounds on request (D81). The main app has no test.
+                    val alarmSounds = remember {
+                        if (BuildConfig.DEMO) Libre3AlarmTestSounds.forApp(applicationContext) else null
+                    }
+                    // A test sound stops when the settings screen leaves. Back does not leave it on.
+                    DisposableEffect(alarmSounds) {
+                        onDispose { alarmSounds?.play(Libre3AlarmTestSound.STOP) }
+                    }
                     SettingsScreen(
                         alarms = alarmConfig,
                         onAlarms = { next ->
@@ -539,6 +550,12 @@ class MainActivity : ComponentActivity() {
                             logLevel = it
                         },
                         onBack = { screen = Screen.HOME },
+                        onTestSound = alarmSounds?.let { sounds ->
+                            { sound: Libre3AlarmTestSound ->
+                                Libre3Log.i("Alarm sound test ${sound.name}")
+                                sounds.play(sound)
+                            }
+                        },
                         keyMaterial = keyMaterial,
                         onImport = if (!BuildConfig.DEMO && Libre3KeyMaterialInstaller.importAvailable) ({
                             importFrom = Screen.SETTINGS

@@ -6,7 +6,13 @@ package io.github.muelli.freistil.alarm
 import android.media.AudioAttributes
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+// Robolectric gives a real AudioAttributes.Builder; the plain android.jar stub throws.
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
 class Libre3AlarmTestSoundsTest {
 
     private class FakeSound(val name: String, val log: MutableList<String>) : Libre3AlarmSound {

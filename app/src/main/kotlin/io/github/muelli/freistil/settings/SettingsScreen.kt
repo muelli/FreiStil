@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.muelli.freistil.R
 import io.github.muelli.freistil.alarm.Libre3AlarmConfig
+import io.github.muelli.freistil.alarm.Libre3AlarmTestSound
 import io.github.muelli.freistil.alarm.Libre3AlarmLimits
 import io.github.muelli.freistil.health.Libre3HealthAvailability
 import io.github.muelli.freistil.keymaterial.Libre3KeyMaterialState
@@ -64,6 +65,7 @@ fun SettingsScreen(
     onAccountId: (String?) -> Boolean = { true },
     alarms: Libre3AlarmConfig? = null,
     onAlarms: (Libre3AlarmConfig) -> Boolean = { true },
+    onTestSound: ((Libre3AlarmTestSound) -> Unit)? = null,
 ) {
     Surface(modifier = modifier.fillMaxSize()) {
         Column(
@@ -88,6 +90,7 @@ fun SettingsScreen(
                 )
             }
             alarms?.let { AlarmSection(it, unit, onAlarms) }
+            onTestSound?.let { AlarmSoundSection(it) }
             keyMaterial?.let { KeyMaterialSection(it, onImport) }
             accountId?.let { AccountSection(it, onAccountId) }
             if (onExportReadings != null || onExportLog != null || onShareReadings != null || onShareLog != null) {
@@ -159,6 +162,22 @@ private fun AlarmSection(alarms: Libre3AlarmConfig, unit: Libre3GlucoseUnit, onA
     }) { Text(stringResource(R.string.settings_alarms_save)) }
     if (invalid) {
         Text(stringResource(R.string.settings_alarms_invalid), style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+// The demo app only. Each button plays one sound. Stop ends both sounds.
+@Composable
+private fun AlarmSoundSection(onTest: (Libre3AlarmTestSound) -> Unit) {
+    Text(stringResource(R.string.settings_alarm_sounds), style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.settings_alarm_sounds_text), style = MaterialTheme.typography.bodyLarge)
+    OutlinedButton(onClick = { onTest(Libre3AlarmTestSound.URGENT) }) {
+        Text(stringResource(R.string.settings_alarm_sound_urgent))
+    }
+    OutlinedButton(onClick = { onTest(Libre3AlarmTestSound.NORMAL) }) {
+        Text(stringResource(R.string.settings_alarm_sound_normal))
+    }
+    OutlinedButton(onClick = { onTest(Libre3AlarmTestSound.STOP) }) {
+        Text(stringResource(R.string.settings_alarm_sound_stop))
     }
 }
 
