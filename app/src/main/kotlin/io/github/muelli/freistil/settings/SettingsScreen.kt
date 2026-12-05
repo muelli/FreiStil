@@ -27,12 +27,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.muelli.freistil.R
+import io.github.muelli.freistil.alarm.Libre3AlarmConfig
+import io.github.muelli.freistil.alarm.Libre3AlarmLimits
 import io.github.muelli.freistil.health.Libre3HealthAvailability
 import io.github.muelli.freistil.keymaterial.Libre3KeyMaterialState
 import io.github.muelli.freistil.protocol.Libre3LogLevel
@@ -59,6 +62,8 @@ fun SettingsScreen(
     onShareLog: (() -> Unit)? = null,
     accountId: String? = null,
     onAccountId: (String?) -> Boolean = { true },
+    alarms: Libre3AlarmConfig? = null,
+    onAlarms: (Libre3AlarmConfig) -> Boolean = { true },
 ) {
     Surface(modifier = modifier.fillMaxSize()) {
         Column(
@@ -82,6 +87,7 @@ fun SettingsScreen(
                     onClick = { onLogLevel(level) },
                 )
             }
+            alarms?.let { AlarmSection(it, unit, onAlarms) }
             keyMaterial?.let { KeyMaterialSection(it, onImport) }
             accountId?.let { AccountSection(it, onAccountId) }
             if (onExportReadings != null || onExportLog != null || onShareReadings != null || onShareLog != null) {
@@ -90,6 +96,85 @@ fun SettingsScreen(
             health?.let { HealthSection(it, onHealthWrite, onHealthShowOthers) }
         }
     }
+}
+
+// The switches save at once. The limits save with the button, in the unit the screen shows.
+@Composable
+private fun AlarmSection(alarms: Libre3AlarmConfig, unit: Libre3GlucoseUnit, onAlarms: (Libre3AlarmConfig) -> Boolean) {
+    // The configuration locale is observed. Locale.getDefault() is not.
+    val locale = LocalConfiguration.current.locales[0]
+    // The last set the store accepted. A refused set does not replace it.
+    var current by remember { mutableStateOf(alarms) }
+    var invalid by remember { mutableStateOf(false) }
+    // The text a field showed when the set was saved. An untouched field keeps the stored value.
+    var initialUrgent by remember { mutableStateOf(Libre3GlucoseFormat.format(alarms.urgentLowMgdl, unit, locale)) }
+    var initialLow by remember { mutableStateOf(Libre3GlucoseFormat.format(alarms.lowMgdl, unit, locale)) }
+    var initialHigh by remember { mutableStateOf(Libre3GlucoseFormat.format(alarms.highMgdl, unit, locale)) }
+    var urgentText by remember { mutableStateOf(initialUrgent) }
+    var lowText by remember { mutableStateOf(initialLow) }
+    var highText by remember { mutableStateOf(initialHigh) }
+    var signalText by remember { mutableStateOf(alarms.signalLossMinutes.toString()) }
+    fun offer(next: Libre3AlarmConfig): Boolean {
+        val accepted = onAlarms(next)
+        if (accepted) current = next
+        return accepted
+    }
+    val unitLabel = Libre3GlucoseFormat.label(unit)
+    Text(stringResource(R.string.settings_alarms), style = MaterialTheme.typography.titleMedium)
+    SwitchRow(stringResource(R.string.settings_alarms_main), current.enabled, true) {
+        offer(current.copy(enabled = it))
+    }
+    Text(stringResource(R.string.settings_alarms_urgent_note), style = MaterialTheme.typography.bodyLarge)
+    SwitchRow(stringResource(R.string.settings_alarms_low), current.lowEnabled, current.enabled) {
+        offer(current.copy(lowEnabled = it))
+    }
+    SwitchRow(stringResource(R.string.settings_alarms_high), current.highEnabled, current.enabled) {
+        offer(current.copy(highEnabled = it))
+    }
+    SwitchRow(stringResource(R.string.settings_alarms_signal_loss), current.signalLossEnabled, current.enabled) {
+        offer(current.copy(signalLossEnabled = it))
+    }
+    AlarmField(stringResource(R.string.settings_alarms_urgent_field, unitLabel), urgentText) { urgentText = it }
+    AlarmField(stringResource(R.string.settings_alarms_low_field, unitLabel), lowText) { lowText = it }
+    AlarmField(stringResource(R.string.settings_alarms_high_field, unitLabel), highText) { highText = it }
+    AlarmField(stringResource(R.string.settings_alarms_signal_loss_field), signalText) { signalText = it }
+    OutlinedButton(onClick = {
+        val urgent = glucoseOf(urgentText, initialUrgent, current.urgentLowMgdl, unit)
+        val low = glucoseOf(lowText, initialLow, current.lowMgdl, unit)
+        val high = glucoseOf(highText, initialHigh, current.highMgdl, unit)
+        val minutes = signalText.trim().toIntOrNull()
+        val next = if (urgent != null && low != null && high != null && minutes != null) {
+            current.copy(urgentLowMgdl = urgent, lowMgdl = low, highMgdl = high, signalLossMinutes = minutes)
+        } else {
+            null
+        }
+        if (next != null && Libre3AlarmLimits.isValid(next) && offer(next)) {
+            invalid = false
+            initialUrgent = Libre3GlucoseFormat.format(next.urgentLowMgdl, unit, locale)
+            initialLow = Libre3GlucoseFormat.format(next.lowMgdl, unit, locale)
+            initialHigh = Libre3GlucoseFormat.format(next.highMgdl, unit, locale)
+        } else {
+            invalid = true
+        }
+    }) { Text(stringResource(R.string.settings_alarms_save)) }
+    if (invalid) {
+        Text(stringResource(R.string.settings_alarms_invalid), style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+// An untouched glucose field keeps the stored mg/dL. Its text may round.
+private fun glucoseOf(text: String, initial: String, stored: Int, unit: Libre3GlucoseUnit): Int? =
+    if (text == initial) stored else Libre3AlarmLimits.parseMgdl(text, unit)
+
+@Composable
+private fun AlarmField(label: String, value: String, onChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        label = { Text(label) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 // The switches stay disabled until Health Connect is available. A text says why.

@@ -54,6 +54,7 @@ import io.github.muelli.freistil.health.Libre3HealthMirror
 import io.github.muelli.freistil.health.Libre3HealthPrefs
 import io.github.muelli.freistil.health.Libre3HealthSwitches
 import io.github.muelli.freistil.health.Libre3OtherGlucose
+import io.github.muelli.freistil.alarm.Libre3AlarmSettings
 import io.github.muelli.freistil.protocol.nfc.Libre3NfcSession
 import io.github.muelli.freistil.scan.Libre3ScanFlow
 import io.github.muelli.freistil.scan.Libre3ScanState
@@ -501,7 +502,21 @@ class MainActivity : ComponentActivity() {
                     }
                     // Read the stored account ID once per visit. It is never logged.
                     val accountId = remember { accountStore?.let { it.accountId() ?: "" } }
+                    // The demo has no alarms (D73). The stored set is read once per visit.
+                    val alarmSettings = remember {
+                        if (BuildConfig.DEMO) null else Libre3AlarmSettings(applicationContext)
+                    }
+                    var alarmConfig by remember { mutableStateOf(alarmSettings?.config) }
                     SettingsScreen(
+                        alarms = alarmConfig,
+                        onAlarms = { next ->
+                            val saved = alarmSettings?.save(next) == true
+                            if (saved) {
+                                alarmConfig = next
+                                Libre3Log.i("Alarm settings saved")
+                            }
+                            saved
+                        },
                         unit = unit,
                         logLevel = logLevel,
                         accountId = accountId,

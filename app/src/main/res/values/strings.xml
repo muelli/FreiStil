@@ -96,4 +96,17 @@
     <string name="health_privacy_read">When you turn on other apps\' glucose, FreiStil reads the glucose that other apps wrote to Health Connect. It shows these values only in its graph.</string>
     <string name="health_privacy_local">FreiStil sends nothing over the internet. Apps that you give access in Health Connect can read what FreiStil writes.</string>
     <string name="health_privacy_more">Full privacy notice</string>
+    <!-- D79: alarm settings. Limits are typed in the unit that the settings show. -->
+    <string name="settings_alarms">Alarms</string>
+    <string name="settings_alarms_main">Glucose alarms</string>
+    <string name="settings_alarms_urgent_note">Urgent low is always on while alarms are on. It also sounds in silent mode.</string>
+    <string name="settings_alarms_low">Low alarm</string>
+    <string name="settings_alarms_high">High alarm</string>
+    <string name="settings_alarms_signal_loss">Signal loss alarm</string>
+    <string name="settings_alarms_urgent_field">Urgent low below (%1$s)</string>
+    <string name="settings_alarms_low_field">Low below (%1$s)</string>
+    <string name="settings_alarms_high_field">High above (%1$s)</string>
+    <string name="settings_alarms_signal_loss_field">Signal loss after (minutes)</string>
+    <string name="settings_alarms_save">Save alarm limits</string>
+    <string name="settings_alarms_invalid">These limits are not valid.</string>
 </resources>
