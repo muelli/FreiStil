@@ -1,8 +1,8 @@
 FreiStil Bundled is FreiStil with the key material built in, so no import is needed. It is meant for testing.
 
-FreiStil reads FreeStyle Libre 3 and Libre 3 Plus sensors directly over NFC and Bluetooth LE. It needs no account and no cloud, and has no INTERNET permission.
+FreiStil reads FreeStyle Libre 3 and Libre 3 Plus sensors directly over NFC and Bluetooth LE. It needs no account and no cloud, and has no INTERNET permission. It can warn of low, high and urgent low glucose and of a lost signal.
 
-<b>Not a medical device.</b> FreiStil is unofficial and not affiliated with Abbott. Readings may be wrong or stale. Do not make treatment decisions from it. It has no alarms; while FreiStil owns a sensor, the official app stays silent.
+<b>Not a medical device.</b> FreiStil is unofficial and not affiliated with Abbott. Readings may be wrong or stale. Do not make treatment decisions from it. Its alarms can fail; do not rely on them alone. While FreiStil owns a sensor, the official app stays silent.
 
 It installs next to FreiStil and shares no data with it. Use only one of them for a sensor.
 

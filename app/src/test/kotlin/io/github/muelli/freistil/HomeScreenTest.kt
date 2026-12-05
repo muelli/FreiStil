@@ -135,7 +135,7 @@ class HomeScreenTest {
     fun theSafetyNoticeIsShown() {
         show(HomeSamples.fresh)
         compose.onNodeWithText(
-            "Not a medical device. Do not make treatment decisions from this app. It has no alarms.",
+            "Not a medical device. Do not make treatment decisions from this app. Alarms can fail. Do not rely on them alone.",
         ).assertExists()
     }
 
