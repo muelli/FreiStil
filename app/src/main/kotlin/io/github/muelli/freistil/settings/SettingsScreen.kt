@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -37,6 +38,7 @@ import io.github.muelli.freistil.R
 import io.github.muelli.freistil.alarm.Libre3AlarmConfig
 import io.github.muelli.freistil.alarm.Libre3AlarmTestSound
 import io.github.muelli.freistil.alarm.Libre3AlarmLimits
+import io.github.muelli.freistil.broadcast.Libre3BroadcastChoice
 import io.github.muelli.freistil.health.Libre3HealthAvailability
 import io.github.muelli.freistil.keymaterial.Libre3KeyMaterialState
 import io.github.muelli.freistil.protocol.Libre3LogLevel
@@ -66,6 +68,8 @@ fun SettingsScreen(
     alarms: Libre3AlarmConfig? = null,
     onAlarms: (Libre3AlarmConfig) -> Boolean = { true },
     onTestSound: ((Libre3AlarmTestSound) -> Unit)? = null,
+    broadcast: Libre3BroadcastChoice? = null,
+    onBroadcast: (Libre3BroadcastChoice) -> Unit = {},
 ) {
     Surface(modifier = modifier.fillMaxSize()) {
         Column(
@@ -89,6 +93,8 @@ fun SettingsScreen(
                     onClick = { onLogLevel(level) },
                 )
             }
+            // Placed before the long sections. Its title shows without a scroll (D71).
+            broadcast?.let { BroadcastSection(it, onBroadcast) }
             alarms?.let { AlarmSection(it, unit, onAlarms) }
             onTestSound?.let { AlarmSoundSection(it) }
             keyMaterial?.let { KeyMaterialSection(it, onImport) }
@@ -210,6 +216,40 @@ private fun HealthSection(state: Libre3HealthUi, onWrite: (Boolean) -> Unit, onS
     }
     SwitchRow(stringResource(R.string.health_write), state.write, enabled, onWrite)
     SwitchRow(stringResource(R.string.health_show_others), state.showOthers, enabled, onShowOthers)
+}
+
+// Each change sends the whole choice. The caller saves it at once (D71).
+@Composable
+private fun BroadcastSection(choice: Libre3BroadcastChoice, onChange: (Libre3BroadcastChoice) -> Unit) {
+    Text(stringResource(R.string.settings_broadcast), style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.settings_broadcast_text), style = MaterialTheme.typography.bodyLarge)
+    SwitchRow(stringResource(R.string.settings_broadcast_switch), choice.enabled, true) {
+        onChange(choice.copy(enabled = it))
+    }
+    if (choice.apps.isEmpty()) {
+        Text(stringResource(R.string.settings_broadcast_none), style = MaterialTheme.typography.bodyLarge)
+    }
+    choice.apps.forEach { app ->
+        CheckRow(app.label, app.packageName in choice.chosen) { ticked ->
+            val chosen = if (ticked) choice.chosen + app.packageName else choice.chosen - app.packageName
+            onChange(choice.copy(chosen = chosen))
+        }
+    }
+}
+
+// The whole row is the checkbox. The label and the box read as one control.
+@Composable
+private fun CheckRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, role = Role.Checkbox, onValueChange = onChange)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Checkbox(checked = checked, onCheckedChange = null)
+    }
 }
 
 // The whole row is the switch. The label and the switch read as one control.

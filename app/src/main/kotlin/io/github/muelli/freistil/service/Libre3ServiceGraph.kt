@@ -4,6 +4,9 @@ package io.github.muelli.freistil.service
 import android.content.Context
 import io.github.muelli.freistil.alarm.Libre3AlarmGraph
 import io.github.muelli.freistil.alarm.Libre3AlarmWatcher
+import io.github.muelli.freistil.broadcast.Libre3BroadcastSenderAndroid
+import io.github.muelli.freistil.broadcast.Libre3BroadcastSettings
+import io.github.muelli.freistil.broadcast.Libre3BroadcastWatcher
 import io.github.muelli.freistil.health.Libre3HealthMirror
 import io.github.muelli.freistil.protocol.Libre3CgmDriver
 import io.github.muelli.freistil.protocol.Libre3CgmDriverReal
@@ -11,6 +14,7 @@ import io.github.muelli.freistil.protocol.session.Libre3PairingBlocks
 import io.github.muelli.freistil.store.Libre3StoreFactory
 import io.github.muelli.freistil.widget.Libre3WidgetUpdater
 import io.github.muelli.freistil.widget.Libre3WidgetWatcher
+import java.util.concurrent.Executors
 
 /** What the service needs. Tests give a fake. */
 interface Libre3ServiceGraph {
@@ -40,6 +44,15 @@ object Libre3AppGraph : Libre3ServiceGraph {
         )
         driver.attach(Libre3AndroidPlatform(appContext))
         driver.addDataWatcher(Libre3StoreFactory.readingsDataWatcher(appContext))
+        // The store saves first. The broadcast then reads the row (D71).
+        driver.addDataWatcher(
+            Libre3BroadcastWatcher(
+                Libre3StoreFactory.mirrorSource(appContext),
+                Libre3BroadcastSettings(appContext),
+                Libre3BroadcastSenderAndroid(appContext),
+                Executors.newSingleThreadExecutor(),
+            ),
+        )
         // Store first. The mirror then reads the row.
         val mirror = Libre3HealthMirror.forApp(appContext)
         driver.addDataWatcher(mirror)

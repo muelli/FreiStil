@@ -87,6 +87,11 @@
     <string name="shortcut_refresh">Refresh</string>
     <string name="widget_description">Current glucose value, trend and reading time</string>
     <string name="widget_no_value">---</string>
+    <!-- D71: sends the readings to other apps in the xDrip format. -->
+    <string name="settings_broadcast">Send to other apps</string>
+    <string name="settings_broadcast_text">Sends each new usable reading in the xDrip format to the apps you tick, for example AAPS or a watch app.</string>
+    <string name="settings_broadcast_switch">Send readings</string>
+    <string name="settings_broadcast_none">No app on this phone receives these readings.</string>
     <!-- D69: Health Connect settings and permission rationale. -->
     <string name="settings_health">Health Connect</string>
     <string name="health_write">Write readings to Health Connect</string>

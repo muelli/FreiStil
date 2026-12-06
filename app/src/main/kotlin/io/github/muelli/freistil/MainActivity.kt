@@ -59,6 +59,9 @@ import io.github.muelli.freistil.alarm.Libre3AlarmGraph
 import io.github.muelli.freistil.alarm.Libre3AlarmSettings
 import io.github.muelli.freistil.alarm.Libre3AlarmTestSound
 import io.github.muelli.freistil.alarm.Libre3AlarmTestSounds
+import io.github.muelli.freistil.broadcast.Libre3BroadcastChoice
+import io.github.muelli.freistil.broadcast.Libre3BroadcastReceivers
+import io.github.muelli.freistil.broadcast.Libre3BroadcastSettings
 import io.github.muelli.freistil.protocol.nfc.Libre3NfcSession
 import io.github.muelli.freistil.scan.Libre3ScanFlow
 import io.github.muelli.freistil.scan.Libre3ScanState
@@ -519,7 +522,28 @@ class MainActivity : ComponentActivity() {
                     DisposableEffect(alarmSounds) {
                         onDispose { alarmSounds?.play(Libre3AlarmTestSound.STOP) }
                     }
+                    // The demo never sends readings to other apps (D73). Its section stays hidden.
+                    val broadcastSettings = remember {
+                        if (BuildConfig.DEMO) null else Libre3BroadcastSettings(applicationContext)
+                    }
+                    // The apps are read once per visit. The choice is saved at each change.
+                    var broadcast by remember {
+                        mutableStateOf(
+                            broadcastSettings?.let {
+                                val apps = Libre3BroadcastReceivers.installed(this@MainActivity)
+                                Libre3BroadcastChoice(it.enabled, apps, it.packages)
+                            },
+                        )
+                    }
                     SettingsScreen(
+                        broadcast = broadcast,
+                        onBroadcast = { next ->
+                            broadcastSettings?.let {
+                                it.enabled = next.enabled
+                                it.packages = next.chosen
+                            }
+                            broadcast = next
+                        },
                         alarms = alarmConfig,
                         onAlarms = { next ->
                             val saved = alarmSettings?.save(next) == true
