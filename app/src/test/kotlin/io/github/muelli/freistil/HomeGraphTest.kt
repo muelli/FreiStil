@@ -2,6 +2,7 @@
 // Written by the lead before the implementation (WP12h, rule 3). Read-only for the implementing worker.
 // D48: scroll the graph in time, choose 3, 6, 12 or 24 h, point at it (tap, mouse hover, Left/Right
 // with keyboard focus) to see the time and value of the nearest reading. "Go to now" returns live.
+// D93 (WP34): a one-finger drag moves the marker and does not scroll. Two fingers scroll.
 package io.github.muelli.freistil
 
 import androidx.compose.ui.geometry.Offset
@@ -143,10 +144,58 @@ class HomeGraphTest {
         assertThat(windows).containsExactly(Libre3GraphWindow(Libre3GraphSpan.H12, null))
     }
 
+    // Two fingers [gap] px apart move together by [dx] px in ten steps.
+    private fun twoFingerDrag(dx: Float, gap: Float = 120f) {
+        graph().performTouchInput {
+            val y = height / 2f
+            down(0, Offset(centerX - gap / 2, y))
+            down(1, Offset(centerX + gap / 2, y))
+            repeat(10) {
+                updatePointerBy(0, Offset(dx / 10, 0f))
+                updatePointerBy(1, Offset(dx / 10, 0f))
+                move()
+            }
+            up(0)
+            up(1)
+        }
+    }
+
     @Test
-    fun draggingToTheRightScrollsBackInTime() {
+    fun aOneFingerDragMovesTheMarkerAndDoesNotScroll() {
         show(live)
-        graph().performTouchInput { swipeRight() }
+        graph().performTouchInput { swipeRight(startX = 2f, endX = width - 2f) }
+        compose.onNodeWithText("11:55: 123 mg/dL").assertIsDisplayed()
+        assertThat(windows).isEmpty()
+    }
+
+    @Test
+    fun theMarkerFollowsTheFingerWhileItIsDown() {
+        show(live)
+        graph().performTouchInput {
+            down(Offset(width - 2f, height / 2f))
+            moveTo(Offset(width / 2f, height / 2f))
+            moveTo(Offset(2f, height / 2f))
+        }
+        compose.onNodeWithText("00:00: 138 mg/dL").assertIsDisplayed()
+        graph().performTouchInput { moveTo(Offset(width - 2f, height / 2f)) }
+        compose.onNodeWithText("11:55: 123 mg/dL").assertIsDisplayed()
+        graph().performTouchInput { up() }
+        compose.onNodeWithText("11:55: 123 mg/dL").assertIsDisplayed()
+        assertThat(windows).isEmpty()
+    }
+
+    @Test
+    fun aOneFingerDragInAScrolledWindowDoesNotScrollEither() {
+        show(scrolled)
+        graph().performTouchInput { swipeLeft(startX = width - 2f, endX = 2f) }
+        compose.onNodeWithText("19:00: 100 mg/dL").assertIsDisplayed()
+        assertThat(windows).isEmpty()
+    }
+
+    @Test
+    fun twoFingersDraggedToTheRightScrollBackInTime() {
+        show(live)
+        twoFingerDrag(dx = 300f)
         assertThat(windows).hasSize(1)
         assertThat(windows.single().span).isEqualTo(Libre3GraphSpan.H12)
         assertThat(windows.single().endMs).isNotNull()
@@ -154,16 +203,25 @@ class HomeGraphTest {
     }
 
     @Test
-    fun draggingToTheLeftInALiveWindowChangesNothing() {
+    fun twoFingersDraggedToTheLeftInAScrolledWindowScrollForward() {
+        show(scrolled)
+        twoFingerDrag(dx = -300f)
+        assertThat(windows).hasSize(1)
+        val end = windows.single().endMs
+        assertThat(end == null || end > NOW - 6 * HOUR).isTrue()
+    }
+
+    @Test
+    fun twoFingersDraggedToTheLeftInALiveWindowChangeNothing() {
         show(live)
-        graph().performTouchInput { swipeLeft() }
+        twoFingerDrag(dx = -300f)
         assertThat(windows.all { it.endMs == null }).isTrue()
     }
 
     @Test
-    fun withoutOlderReadingsADragChangesNothing() {
+    fun withoutOlderReadingsATwoFingerDragChangesNothing() {
         show(live.copy(oldestMs = NOW - HOUR))
-        graph().performTouchInput { swipeRight() }
+        twoFingerDrag(dx = 300f)
         assertThat(windows.all { it.endMs == null }).isTrue()
     }
 

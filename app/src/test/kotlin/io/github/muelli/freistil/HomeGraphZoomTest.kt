@@ -2,6 +2,7 @@
 // Written by the lead before the implementation (WP12h4, rule 3). Read-only for the implementing worker.
 // D49: a two-finger pinch on the graph snaps once per gesture to the next span. Spreading the
 // fingers zooms in, pinching them together zooms out. A small pinch changes nothing.
+// D93: a pinch that snaps does not also scroll, though two fingers now scroll (WP34).
 package io.github.muelli.freistil
 
 import androidx.compose.ui.geometry.Offset
