@@ -90,6 +90,17 @@ class MainActivityTest {
         compose.onNodeWithText("No sensor connected").assertIsDisplayed()
     }
 
+    // WP32b, D87: the statistics open from the home screen. Without readings they say so.
+    @Test
+    fun theStatisticsButtonOpensTheStatisticsAndBackReturns() {
+        compose.onNodeWithContentDescription("Statistics").performClick()
+        compose.waitUntil(timeoutMillis = 10_000) {
+            compose.onAllNodesWithText("No readings in this time range.").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("No sensor connected").assertIsDisplayed()
+    }
+
     @Test
     fun aChosenUnitIsStored() {
         compose.onNodeWithContentDescription("Settings").performClick()

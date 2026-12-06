@@ -86,4 +86,17 @@ class DemoMainActivityTest {
             compose.onNodeWithText(text(R.string.settings_alarm_sound_urgent)).performScrollTo().assertExists()
         }
     }
+
+    // WP32b, D87: the demo statistics use the generated readings.
+    @Test
+    fun theStatisticsShowTheDemoReadings() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            waitForReadings()
+            compose.onNodeWithContentDescription(text(R.string.home_statistics)).performClick()
+            compose.waitUntil(timeoutMillis = 60_000) {
+                compose.onAllNodesWithText(text(R.string.stats_average)).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onAllNodesWithText(text(R.string.stats_empty)).assertCountEquals(0)
+        }
+    }
 }
