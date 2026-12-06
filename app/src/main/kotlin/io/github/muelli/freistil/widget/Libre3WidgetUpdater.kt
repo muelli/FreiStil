@@ -8,6 +8,7 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import io.github.muelli.freistil.BuildConfig
 import io.github.muelli.freistil.protocol.Libre3WarmupState
 import io.github.muelli.freistil.service.Libre3LiveState
 import io.github.muelli.freistil.service.Libre3SensorService
@@ -74,7 +75,8 @@ class Libre3WidgetUpdater(
             return Libre3WidgetUpdater(
                 context = app,
                 newest = { Libre3StoreFactory.readingsReader(app).newest() },
-                hasSensor = { Libre3SensorService.graph.storedSensorAddress(app) != null },
+                // D73: the demo always has a sensor. It shows generated readings.
+                hasSensor = { BuildConfig.DEMO || Libre3SensorService.graph.storedSensorAddress(app) != null },
                 warmup = { Libre3LiveState.warmup.value },
                 unit = { Libre3Settings(app).unit },
             )
