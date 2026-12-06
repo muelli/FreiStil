@@ -154,4 +154,7 @@
     <string name="stats_low">Low</string>
     <string name="stats_very_low">Very low</string>
     <string name="stats_tight">Tight range 70 to 140 mg/dL</string>
+    <string name="stats_agp_title">Glucose by time of day</string>
+    <string name="stats_agp_10_90">10 to 90 %</string>
+    <string name="stats_agp_25_75">25 to 75 %</string>
 </resources>

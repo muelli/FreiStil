@@ -1,17 +1,25 @@
+// SPDX-FileCopyrightText: AndroidAPS contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// AgpChart adapted from AndroidAPS-pr5446@1d4cb5d:ui/src/commonMain/kotlin/app/aaps/ui/compose/stats/AGPStats.kt:112-257: theme colours, sizes, strings and formatter replaced.
 // WP32b, D87: shows the statistics of one range. The values come from Libre3GlucoseStats.
 package io.github.muelli.freistil.stats
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
@@ -22,6 +30,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -137,6 +151,177 @@ private fun Values(data: Libre3StatsData, unit: Libre3GlucoseUnit, locale: Local
         ValueRow(stringResource(R.string.stats_very_low), percent(data.tir.veryLow, locale))
         // The AAPS band is defined in mg/dL. The label stays in mg/dL in every unit.
         ValueRow(stringResource(R.string.stats_tight), percent(data.tightRangePercent, locale))
+        if (data.hourlyPercentiles.isNotEmpty()) {
+            AgpChart(data, unit, locale)
+        }
+    }
+}
+
+@Composable
+private fun AgpChart(data: Libre3StatsData, unit: Libre3GlucoseUnit, locale: Locale) {
+    val unitLabel = Libre3GlucoseFormat.label(unit)
+    fun tick(mgdl: Double): String = Libre3GlucoseFormat.format(mgdl.roundToInt(), unit, locale)
+    val wideBandColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+    val narrowBandColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.42f)
+    val medianColor = MaterialTheme.colorScheme.primary
+    val gridColor = MaterialTheme.colorScheme.outlineVariant
+    val lowColor = MaterialTheme.colorScheme.error
+    val tightHighColor = MaterialTheme.colorScheme.secondary
+    val highColor = MaterialTheme.colorScheme.tertiary
+    // Source 120.
+    val tightHighMgdl = 140.0
+    val percentiles = data.hourlyPercentiles
+    // Source 122: the highest value is the higher of high and the top p90.
+    val highestValue = maxOf(data.highMgdl, percentiles.maxOfOrNull { it.p90Mgdl } ?: data.highMgdl)
+    // Source 123: the y axis comes from the shared helper.
+    val yAxis = Libre3GlucoseStats.agpYAxis(highestValue, unit)
+    val chartDescription = stringResource(R.string.stats_agp_title)
+    // FreiStil size.
+    val chartHeight = 180.dp
+    val axisWidth = 40.dp
+    val strokeWidth = 2.dp
+
+    Text(stringResource(R.string.stats_agp_title), style = MaterialTheme.typography.titleSmall)
+    Text(
+        text = unitLabel,
+        modifier = Modifier.fillMaxWidth(),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Canvas(
+            modifier = Modifier
+                .weight(1f)
+                .height(chartHeight)
+                .semantics { contentDescription = chartDescription },
+        ) {
+            val stroke = strokeWidth.toPx()
+            // Source 146.
+            val gridWidth = stroke / 2f
+            val dash = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 4.dp.toPx()))
+            fun yPosition(valueMgdl: Double): Float =
+                size.height * (1f - ((valueMgdl - yAxis.minimumMgdl) / (yAxis.maximumMgdl - yAxis.minimumMgdl)).toFloat())
+
+            fun xPosition(hour: Int): Float = size.width * hour / 24f
+
+            // Source 153-156.
+            repeat(5) { index ->
+                val y = size.height * index / 4f
+                drawLine(gridColor, Offset(0f, y), Offset(size.width, y), strokeWidth = gridWidth)
+            }
+            // Source 157.
+            for (hour in 0..21 step 3) {
+                val x = xPosition(hour)
+                drawLine(gridColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = gridWidth, pathEffect = dash)
+            }
+
+            fun drawThreshold(valueMgdl: Double, color: Color) {
+                if (valueMgdl !in yAxis.minimumMgdl..yAxis.maximumMgdl) return
+                val y = yPosition(valueMgdl)
+                drawLine(color, Offset(0f, y), Offset(size.width, y), strokeWidth = stroke, pathEffect = dash)
+            }
+
+            // Source 168-170.
+            drawThreshold(data.lowMgdl, lowColor)
+            drawThreshold(tightHighMgdl, tightHighColor)
+            drawThreshold(data.highMgdl, highColor)
+
+            fun drawBand(
+                lower: (Libre3HourlyPercentile) -> Double,
+                upper: (Libre3HourlyPercentile) -> Double,
+                color: Color,
+            ) {
+                val path = Path()
+                percentiles.forEachIndexed { index, point ->
+                    val x = xPosition(point.hour)
+                    val y = yPosition(upper(point))
+                    if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                }
+                percentiles.asReversed().forEach { point ->
+                    path.lineTo(xPosition(point.hour), yPosition(lower(point)))
+                }
+                path.close()
+                drawPath(path, color)
+            }
+
+            // Source 190-191: the wide band first, then the narrow band on top.
+            drawBand(Libre3HourlyPercentile::p10Mgdl, Libre3HourlyPercentile::p90Mgdl, wideBandColor)
+            drawBand(Libre3HourlyPercentile::p25Mgdl, Libre3HourlyPercentile::p75Mgdl, narrowBandColor)
+            // Source 192-198.
+            val medianPath = Path()
+            percentiles.forEachIndexed { index, point ->
+                val x = xPosition(point.hour)
+                val y = yPosition(point.medianMgdl)
+                if (index == 0) medianPath.moveTo(x, y) else medianPath.lineTo(x, y)
+            }
+            drawPath(medianPath, medianColor, style = Stroke(width = stroke, cap = StrokeCap.Round))
+            // Source 199-208.
+            if (percentiles.size == 1) {
+                val point = percentiles.single()
+                drawLine(
+                    narrowBandColor,
+                    Offset(xPosition(point.hour), yPosition(point.p10Mgdl)),
+                    Offset(xPosition(point.hour), yPosition(point.p90Mgdl)),
+                    strokeWidth = stroke,
+                )
+                drawCircle(medianColor, radius = stroke, center = Offset(xPosition(point.hour), yPosition(point.medianMgdl)))
+            }
+        }
+        Column(
+            modifier = Modifier.width(axisWidth).height(chartHeight),
+            verticalArrangement = Arrangement.SpaceBetween,
+            horizontalAlignment = Alignment.End,
+        ) {
+            yAxis.ticksMgdl.forEach { value ->
+                Text(
+                    tick(value),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+    // Hour labels (source 224-236).
+    Row(modifier = Modifier.fillMaxWidth()) {
+        Row(modifier = Modifier.weight(1f)) {
+            for (hour in 0..21 step 3) {
+                Text(
+                    hour.toString(),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Spacer(modifier = Modifier.width(axisWidth + 8.dp))
+    }
+    // Source 237-244.
+    val legend = listOf(
+        stringResource(R.string.stats_agp_10_90) to wideBandColor,
+        stringResource(R.string.stats_agp_25_75) to narrowBandColor,
+        stringResource(R.string.stats_median) to medianColor,
+        tick(data.lowMgdl) + " " + unitLabel to lowColor,
+        tick(tightHighMgdl) + " " + unitLabel to tightHighColor,
+        tick(data.highMgdl) + " " + unitLabel to highColor,
+    )
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        legend.forEach { (label, color) ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(modifier = Modifier.size(12.dp), shape = CircleShape, color = color) {}
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    label,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
 }
 
