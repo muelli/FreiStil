@@ -103,4 +103,46 @@ class StatsScreenTest {
         compose.onNodeWithContentDescription("Back").performClick()
         assertThat(back).isEqualTo(1)
     }
+
+    // D95 (WP36b): the AGP chart shows when the data hold hourly percentiles.
+    // Median 110 + (7h mod 50); the highest p90 is 229 mg/dL (hour 7).
+    private val agp = data.copy(
+        hourlyPercentiles = (0..23).map { h ->
+            val m = 110.0 + (h * 7 % 50)
+            Libre3HourlyPercentile(h, m - 35, m - 20, m, m + 25, m + 70)
+        },
+    )
+
+    @Test
+    fun withHourlyPercentilesTheChartIsShown() {
+        show(agp)
+        compose.onNodeWithContentDescription("Glucose by time of day").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun theLegendNamesTheBands() {
+        show(agp)
+        compose.onNodeWithText("10 to 90 %").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("25 to 75 %").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun withoutHourlyPercentilesNoChartIsShown() {
+        show(data)
+        compose.onNodeWithContentDescription("Glucose by time of day").assertDoesNotExist()
+    }
+
+    @Test
+    fun theAxisTicksAndHoursAreLabelled() {
+        // Highest 229 mg/dL: ticks 280, 220, 160, 100, 40 (Libre3AgpTest has the rule).
+        show(agp)
+        listOf("280", "220", "21").forEach { compose.onNodeWithText(it).performScrollTo().assertIsDisplayed() }
+    }
+
+    @Test
+    fun theAxisTicksUseTheChosenUnit() {
+        // Highest 229 mg/dL is 12.7 mmol/L: ticks 14, 11, 8, 5, 2 mmol/L.
+        show(agp, Libre3GlucoseUnit.MMOL)
+        listOf("14.0", "11.0").forEach { compose.onNodeWithText(it).performScrollTo().assertIsDisplayed() }
+    }
 }
