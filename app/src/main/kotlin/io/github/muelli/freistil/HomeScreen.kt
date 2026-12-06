@@ -291,7 +291,7 @@ private fun SafetyNotice() {
 
 /**
  * The marker line, the graph and the span and scroll controls (D48).
- * One finger selects. Two fingers scroll (D93).
+ * One finger selects. Two fingers scroll (D93, D99).
  */
 @Composable
 private fun GraphPanel(
@@ -384,6 +384,8 @@ private fun GlucoseGraph(
     val leftPx = with(density) { 44.dp.toPx() }
     val insetPx = with(density) { 16.dp.toPx() }
     var canvasWidth by remember { mutableFloatStateOf(0f) }
+    // Drawn shift during a two-finger drag (D99).
+    var shiftPx by remember { mutableFloatStateOf(0f) }
 
     // Gesture coroutines keep their first values. These states give the latest ones.
     val currentUi by rememberUpdatedState(ui)
@@ -448,6 +450,7 @@ private fun GlucoseGraph(
                                 scale <= Libre3GraphGeometry.ZOOM_OUT_FACTOR
                             if (!done && snap) {
                                 done = true
+                                shiftPx = 0f
                                 val u = currentUi
                                 val plotWidth = canvasWidth - leftPx - insetPx
                                 val centreMs = Libre3GraphGeometry.timeAt(
@@ -457,9 +460,26 @@ private fun GlucoseGraph(
                                 val next = Libre3GraphGeometry.zoom(currentWindow, zoomIn, centreMs, u.nowMs, u.oldestMs)
                                 if (next != currentWindow) currentOnWindow(next)
                             }
+                            if (!done) {
+                                val u = currentUi
+                                val current = currentWindow
+                                val plotWidth = canvasWidth - leftPx - insetPx
+                                fun end(w: Libre3GraphWindow) = w.endMs ?: u.nowMs
+                                // Refused pans draw no shift.
+                                shiftPx = if (plotWidth > 0f) {
+                                    val moved = Libre3GraphGeometry.pan(
+                                        current, (panPx / plotWidth * u.graphSpan.ms).toLong(), u.nowMs, u.oldestMs,
+                                    )
+                                    (end(current) - end(moved)).toFloat() / u.graphSpan.ms * plotWidth
+                                } else {
+                                    0f
+                                }
+                            }
                             event.changes.forEach { it.consume() }
                         }
                     } while (event.changes.any { it.pressed })
+                    // At lift.
+                    shiftPx = 0f
                     // Pan on lift unless a pinch snapped.
                     val plotWidth = canvasWidth - leftPx - insetPx
                     if (!done && plotWidth > 0f) {
@@ -533,20 +553,20 @@ private fun GlucoseGraph(
                 drawCircle(
                     otherColor,
                     radius = 1.5.dp.toPx(),
-                    center = Offset(x(point.timestampMs), y(point.glucoseMgdl.toDouble())),
+                    center = Offset(x(point.timestampMs) + shiftPx, y(point.glucoseMgdl.toDouble())),
                 )
             }
             ui.graph.forEach { point ->
                 drawCircle(
                     dotColor,
                     radius = 2.dp.toPx(),
-                    center = Offset(x(point.timestampMs), y(point.glucoseMgdl.toDouble())),
+                    center = Offset(x(point.timestampMs) + shiftPx, y(point.glucoseMgdl.toDouble())),
                 )
             }
         }
 
         selected?.takeIf { it.timestampMs in ui.graphFromMs..ui.graphToMs }?.let { point ->
-            val lineX = x(point.timestampMs)
+            val lineX = x(point.timestampMs) + shiftPx
             drawLine(markColor, Offset(lineX, top), Offset(lineX, bottom), strokeWidth = 1.dp.toPx())
         }
 
