@@ -25,6 +25,8 @@ class Libre3StatsModel(
             }
         }
         val (low, high) = limits()
+        // Same rows, model zone (D95).
         return Libre3GlucoseStats.calculate(points, low, high)
+            .copy(hourlyPercentiles = Libre3GlucoseStats.hourlyPercentiles(points, zone))
     }
 }
