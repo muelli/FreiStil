@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -288,7 +289,10 @@ private fun SafetyNotice() {
     )
 }
 
-/** The marker line, the graph and the span and scroll controls (D48). */
+/**
+ * The marker line, the graph and the span and scroll controls (D48).
+ * One finger selects. Two fingers scroll (D93).
+ */
 @Composable
 private fun GraphPanel(
     ui: Libre3HomeUi,
@@ -380,7 +384,6 @@ private fun GlucoseGraph(
     val leftPx = with(density) { 44.dp.toPx() }
     val insetPx = with(density) { 16.dp.toPx() }
     var canvasWidth by remember { mutableFloatStateOf(0f) }
-    var dragPx by remember { mutableFloatStateOf(0f) }
 
     // Gesture coroutines keep their first values. These states give the latest ones.
     val currentUi by rememberUpdatedState(ui)
@@ -408,18 +411,6 @@ private fun GlucoseGraph(
         }
     }
 
-    fun endDrag() {
-        val plotWidth = canvasWidth - leftPx - insetPx
-        val shift = dragPx
-        dragPx = 0f
-        if (plotWidth <= 0f) return
-        val u = currentUi
-        val current = currentWindow
-        // A positive drag moves back in time. Convert pixels to milliseconds.
-        val moved = Libre3GraphGeometry.pan(current, (shift / plotWidth * u.graphSpan.ms).toLong(), u.nowMs, u.oldestMs)
-        if (moved != current) currentOnWindow(moved)
-    }
-
     Canvas(
         modifier
             // The plot width is needed by the gestures. Keep it in state.
@@ -441,15 +432,17 @@ private fun GlucoseGraph(
                 }
             }
             .focusable()
-            // The Initial pass runs before the drag detector. A pinch must not also scroll.
+            // Runs before drag.
             .pointerInput(Unit) {
                 awaitEachGesture {
                     var scale = 1f
+                    var panPx = 0f
                     var done = false
                     do {
                         val event = awaitPointerEvent(PointerEventPass.Initial)
                         if (event.changes.count { it.pressed } >= 2) {
                             scale *= event.calculateZoom()
+                            panPx += event.calculatePan().x
                             // One snap per gesture. Later pinch steps do not change the span.
                             val snap = scale >= Libre3GraphGeometry.ZOOM_IN_FACTOR ||
                                 scale <= Libre3GraphGeometry.ZOOM_OUT_FACTOR
@@ -467,6 +460,17 @@ private fun GlucoseGraph(
                             event.changes.forEach { it.consume() }
                         }
                     } while (event.changes.any { it.pressed })
+                    // Pan on lift unless a pinch snapped.
+                    val plotWidth = canvasWidth - leftPx - insetPx
+                    if (!done && plotWidth > 0f) {
+                        val u = currentUi
+                        val current = currentWindow
+                        // Positive pan goes back in time.
+                        val moved = Libre3GraphGeometry.pan(
+                            current, (panPx / plotWidth * u.graphSpan.ms).toLong(), u.nowMs, u.oldestMs,
+                        )
+                        if (moved != current) currentOnWindow(moved)
+                    }
                 }
             }
             .pointerInput(Unit) {
@@ -484,13 +488,12 @@ private fun GlucoseGraph(
                 }
             }
             .pointerInput(Unit) {
+                // One finger selects (D93).
                 detectHorizontalDragGestures(
-                    onDragStart = { dragPx = 0f },
-                    onDragEnd = { endDrag() },
-                    onDragCancel = { dragPx = 0f },
-                    onHorizontalDrag = { change, amount ->
+                    onDragStart = { onSelect(pointAt(it.x)) },
+                    onHorizontalDrag = { change, _ ->
                         change.consume()
-                        dragPx += amount
+                        onSelect(pointAt(change.position.x))
                     },
                 )
             },
@@ -523,21 +526,21 @@ private fun GlucoseGraph(
             )
         }
 
-        // Points follow the finger while dragging. Clip them to the plot.
+        // Clip the points to the plot.
         clipRect(left, top, right, bottom) {
             // Other apps' points go first, so the own points draw on top.
             ui.otherGraph.forEach { point ->
                 drawCircle(
                     otherColor,
                     radius = 1.5.dp.toPx(),
-                    center = Offset(x(point.timestampMs) + dragPx, y(point.glucoseMgdl.toDouble())),
+                    center = Offset(x(point.timestampMs), y(point.glucoseMgdl.toDouble())),
                 )
             }
             ui.graph.forEach { point ->
                 drawCircle(
                     dotColor,
                     radius = 2.dp.toPx(),
-                    center = Offset(x(point.timestampMs) + dragPx, y(point.glucoseMgdl.toDouble())),
+                    center = Offset(x(point.timestampMs), y(point.glucoseMgdl.toDouble())),
                 )
             }
         }
