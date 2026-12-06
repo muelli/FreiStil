@@ -55,6 +55,7 @@ import io.github.muelli.freistil.health.Libre3HealthMirror
 import io.github.muelli.freistil.health.Libre3HealthPrefs
 import io.github.muelli.freistil.health.Libre3HealthSwitches
 import io.github.muelli.freistil.health.Libre3OtherGlucose
+import io.github.muelli.freistil.alarm.Libre3AlarmConfig
 import io.github.muelli.freistil.alarm.Libre3AlarmGraph
 import io.github.muelli.freistil.alarm.Libre3AlarmSettings
 import io.github.muelli.freistil.alarm.Libre3AlarmTestSound
@@ -66,6 +67,10 @@ import io.github.muelli.freistil.protocol.nfc.Libre3NfcSession
 import io.github.muelli.freistil.scan.Libre3ScanFlow
 import io.github.muelli.freistil.scan.Libre3ScanState
 import io.github.muelli.freistil.scan.ScanScreen
+import io.github.muelli.freistil.stats.Libre3StatsData
+import io.github.muelli.freistil.stats.Libre3StatsModel
+import io.github.muelli.freistil.stats.Libre3StatsRange
+import io.github.muelli.freistil.stats.StatsScreen
 import io.github.muelli.freistil.service.Libre3LiveState
 import io.github.muelli.freistil.service.Libre3SensorService
 import io.github.muelli.freistil.settings.Libre3HealthUi
@@ -89,6 +94,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FilterOutputStream
 import java.io.OutputStream
+import java.time.ZoneId
 import java.util.Locale
 import java.util.TimeZone
 
@@ -110,7 +116,7 @@ private val NO_SENSOR = Libre3HomeUi(
 // Refresh interval of the home screen. Decided by the lead for WP12.
 private const val REFRESH_MS = 15_000L
 
-private enum class Screen { HOME, SCAN, SETTINGS, IMPORT }
+private enum class Screen { HOME, SCAN, SETTINGS, IMPORT, STATS }
 
 // A keyboard shortcut that changes the screen or refreshes the home screen.
 private enum class Libre3Shortcut { SETTINGS, SCAN, REFRESH }
@@ -223,6 +229,19 @@ class MainActivity : ComponentActivity() {
 
     // D73: the demo writes made-up readings. Built on first use, in the demo only.
     private val demoRunner by lazy { Libre3DemoRunner.forApp(applicationContext) }
+
+    // D87: the statistics read the stored rows. The demo uses the default alarm limits (D73).
+    private val statsModel by lazy {
+        Libre3StatsModel(
+            rows = { Libre3StoreFactory.mirrorSource(applicationContext).allUsable() },
+            limits = {
+                val config = if (BuildConfig.DEMO) Libre3AlarmConfig() else Libre3AlarmSettings(applicationContext).config
+                config.lowMgdl.toDouble() to config.highMgdl.toDouble()
+            },
+            nowMs = System::currentTimeMillis,
+            zone = ZoneId.systemDefault(),
+        )
+    }
 
     private val homeModel by lazy {
         // D73: the demo has a sensor and no other apps' glucose. It builds no Health Connect client.
@@ -400,6 +419,9 @@ class MainActivity : ComponentActivity() {
         var endMs by rememberSaveable { mutableStateOf<Long?>(null) }
         // Counts the F5 presses. Each press reads the store again.
         var refreshTick by remember { mutableIntStateOf(0) }
+        // The statistics range survives a rotation. The data is loaded again after one (D87).
+        var statsRange by rememberSaveable { mutableStateOf(Libre3StatsRange.DAYS_7) }
+        var stats by remember { mutableStateOf<Libre3StatsData?>(null) }
 
         // Shortcuts work on every screen. Each one runs once, then clears.
         LaunchedEffect(pendingShortcut) {
@@ -436,6 +458,13 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        // The statistics are read off the main thread each time the screen opens or the range changes.
+        LaunchedEffect(screen, statsRange) {
+            if (screen != Screen.STATS) return@LaunchedEffect
+            stats = null
+            stats = withContext(Dispatchers.IO) { statsModel.load(statsRange) }
+        }
+
         val back: () -> Unit = {
             if (screen == Screen.SCAN) leaveScan()
             screen = if (screen == Screen.IMPORT) importFrom else Screen.HOME
@@ -459,6 +488,7 @@ class MainActivity : ComponentActivity() {
                         screen = Screen.SCAN
                     },
                     onSettings = { screen = Screen.SETTINGS },
+                    onStatistics = { screen = Screen.STATS },
                     demo = BuildConfig.DEMO,
                     // The copy shows the new window at once. The store answers later.
                     onWindow = {
@@ -481,6 +511,13 @@ class MainActivity : ComponentActivity() {
                         importFrom = Screen.HOME
                         openImport()
                     }) else null,
+                )
+                Screen.STATS -> StatsScreen(
+                    range = statsRange,
+                    data = stats,
+                    unit = unit,
+                    onRange = { statsRange = it },
+                    onBack = back,
                 )
                 Screen.IMPORT -> ImportScreen(
                     state = importState,

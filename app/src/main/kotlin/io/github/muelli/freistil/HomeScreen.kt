@@ -89,6 +89,8 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     onScan: () -> Unit = {},
     onSettings: () -> Unit = {},
+    // D87: opens the statistics screen.
+    onStatistics: () -> Unit = {},
     onWindow: (Libre3GraphWindow) -> Unit = {},
     // D73: the demo shows a banner and no scan button.
     demo: Boolean = false,
@@ -97,7 +99,7 @@ fun HomeScreen(
     val scan: (() -> Unit)? = onScan.takeUnless { demo }
     Surface(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-            TopRow(onSettings)
+            TopRow(onStatistics, onSettings)
             if (demo) DemoBanner()
             Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
                 if (ui.hasSensor) {
@@ -117,7 +119,8 @@ fun HomeScreen(
 }
 
 @Composable
-private fun TopRow(onSettings: () -> Unit) {
+private fun TopRow(onStatistics: () -> Unit, onSettings: () -> Unit) {
+    val statistics = stringResource(R.string.home_statistics)
     val settings = stringResource(R.string.home_settings)
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
@@ -125,6 +128,9 @@ private fun TopRow(onSettings: () -> Unit) {
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.weight(1f),
         )
+        IconButton(onClick = onStatistics, modifier = Modifier.semantics { contentDescription = statistics }) {
+            Text("∑", style = MaterialTheme.typography.titleLarge)
+        }
         IconButton(onClick = onSettings, modifier = Modifier.semantics { contentDescription = settings }) {
             Text("⚙", style = MaterialTheme.typography.titleLarge)
         }
