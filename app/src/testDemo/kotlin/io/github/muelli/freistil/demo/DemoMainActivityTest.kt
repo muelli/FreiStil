@@ -72,6 +72,8 @@ class DemoMainActivityTest {
             compose.onAllNodesWithText(text(R.string.settings_health)).assertCountEquals(0)
             compose.onAllNodesWithText(text(R.string.settings_account)).assertCountEquals(0)
             compose.onAllNodesWithText(text(R.string.settings_alarms)).assertCountEquals(0)
+            // D73: the demo never sends readings to other apps (WP23).
+            compose.onAllNodesWithText(text(R.string.settings_broadcast)).assertCountEquals(0)
         }
     }
 
