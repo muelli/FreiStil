@@ -55,4 +55,16 @@ class Libre3StatsModelTest {
         assertThat(data.tir.low).isEqualTo(50.0)
         assertThat(data.tir.high).isEqualTo(50.0)
     }
+
+    // D95 (WP36a): the model adds the hourly percentiles in its zone.
+    @Test
+    fun theDataHoldTheHourlyPercentilesOfTheCountedRows() {
+        val data = model().load(Libre3StatsRange.HOURS_24)
+        val expected = Libre3GlucoseStats.hourlyPercentiles(
+            listOf(Libre3StatsPoint(NOW - 2 * HOUR, 100.0), Libre3StatsPoint(NOW - HOUR, 200.0)),
+            ZoneOffset.UTC,
+        )
+        assertThat(data.hourlyPercentiles).isEqualTo(expected)
+        assertThat(data.hourlyPercentiles).isNotEmpty()
+    }
 }
