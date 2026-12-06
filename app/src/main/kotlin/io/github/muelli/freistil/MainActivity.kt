@@ -67,7 +67,6 @@ import io.github.muelli.freistil.protocol.nfc.Libre3NfcSession
 import io.github.muelli.freistil.scan.Libre3ScanFlow
 import io.github.muelli.freistil.scan.Libre3ScanState
 import io.github.muelli.freistil.scan.ScanScreen
-import io.github.muelli.freistil.stats.Libre3StatsData
 import io.github.muelli.freistil.stats.Libre3StatsModel
 import io.github.muelli.freistil.stats.Libre3StatsRange
 import io.github.muelli.freistil.stats.StatsScreen
@@ -85,6 +84,7 @@ import io.github.muelli.freistil.ui.Libre3GraphSpan
 import io.github.muelli.freistil.ui.Libre3GraphWindow
 import io.github.muelli.freistil.ui.Libre3HomeModel
 import io.github.muelli.freistil.ui.Libre3HomeUi
+import io.github.muelli.freistil.ui.rememberRefreshed
 import io.github.muelli.freistil.widget.Libre3WidgetUpdater
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
@@ -421,7 +421,6 @@ class MainActivity : ComponentActivity() {
         var refreshTick by remember { mutableIntStateOf(0) }
         // The statistics range survives a rotation. The data is loaded again after one (D87).
         var statsRange by rememberSaveable { mutableStateOf(Libre3StatsRange.DAYS_7) }
-        var stats by remember { mutableStateOf<Libre3StatsData?>(null) }
 
         // Shortcuts work on every screen. Each one runs once, then clears.
         LaunchedEffect(pendingShortcut) {
@@ -456,13 +455,6 @@ class MainActivity : ComponentActivity() {
                     delay(REFRESH_MS)
                 }
             }
-        }
-
-        // The statistics are read off the main thread each time the screen opens or the range changes.
-        LaunchedEffect(screen, statsRange) {
-            if (screen != Screen.STATS) return@LaunchedEffect
-            stats = null
-            stats = withContext(Dispatchers.IO) { statsModel.load(statsRange) }
         }
 
         val back: () -> Unit = {
@@ -514,7 +506,14 @@ class MainActivity : ComponentActivity() {
                 )
                 Screen.STATS -> StatsScreen(
                     range = statsRange,
-                    data = stats,
+                    // The statistics reload each period and on F5 (D94).
+                    data = rememberRefreshed(statsRange, refreshTick, periodMs = REFRESH_MS) {
+                        // D73: demo rows first, then the widget.
+                        if (BuildConfig.DEMO && demoRunner.tick(System.currentTimeMillis()) > 0) {
+                            Libre3WidgetUpdater.requestUpdate(applicationContext)
+                        }
+                        statsModel.load(statsRange)
+                    },
                     unit = unit,
                     onRange = { statsRange = it },
                     onBack = back,

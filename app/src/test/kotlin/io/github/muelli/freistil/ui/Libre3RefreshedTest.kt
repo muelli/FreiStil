@@ -8,6 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import com.google.common.truth.Truth.assertThat
@@ -55,6 +56,14 @@ class Libre3RefreshedTest {
 
     private fun frame() = compose.mainClock.advanceTimeByFrame()
 
+    // Sends a test write to Compose.
+    private fun change(write: () -> Unit) {
+        write()
+        Snapshot.sendApplyNotifications()
+        frame()
+        frame()
+    }
+
     private fun advance(ms: Long) {
         compose.mainClock.advanceTimeBy(ms)
         frame()
@@ -89,8 +98,7 @@ class Libre3RefreshedTest {
     fun aNewKeyLoadsAtOnceAndRestartsThePeriod() {
         show()
         advance(PERIOD / 2)
-        key = "b"
-        frame()
+        change { key = "b" }
         showsText("b2")
         advance(PERIOD / 2 + 1_000)
         assertThat(loads).isEqualTo(2)
@@ -114,8 +122,7 @@ class Libre3RefreshedTest {
     fun aNewKeyClearsTheOldValue() {
         gateFrom = 2
         show()
-        key = "b"
-        frame()
+        change { key = "b" }
         showsText("none")
         gate.complete(Unit)
         frame()
@@ -125,8 +132,7 @@ class Libre3RefreshedTest {
     @Test
     fun leavingTheScreenStopsTheLoads() {
         show()
-        shown = false
-        frame()
+        change { shown = false }
         advance(3 * PERIOD)
         assertThat(loads).isEqualTo(1)
     }
