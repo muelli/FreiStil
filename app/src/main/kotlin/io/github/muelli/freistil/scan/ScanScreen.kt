@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import io.github.muelli.freistil.BackArrow
 import io.github.muelli.freistil.R
 
 /** Draws the scan screen. The state is computed before this call. */
@@ -59,7 +60,7 @@ private fun TopRow(onBack: () -> Unit) {
     val back = stringResource(R.string.back)
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = back }) {
-            Text("←", style = MaterialTheme.typography.titleLarge)
+            BackArrow()
         }
         Text(stringResource(R.string.scan_title), style = MaterialTheme.typography.titleLarge)
     }

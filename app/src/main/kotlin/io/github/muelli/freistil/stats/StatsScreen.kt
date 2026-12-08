@@ -41,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import io.github.muelli.freistil.BackArrow
 import io.github.muelli.freistil.R
 import io.github.muelli.freistil.ui.Libre3GlucoseFormat
 import io.github.muelli.freistil.ui.Libre3GlucoseUnit
@@ -90,7 +91,7 @@ private fun TopRow(onBack: () -> Unit, showBack: Boolean) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         if (showBack) {
             IconButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = back }) {
-                Text("←", style = MaterialTheme.typography.titleLarge)
+                BackArrow()
             }
         }
         Text(stringResource(R.string.stats_title), style = MaterialTheme.typography.titleLarge)

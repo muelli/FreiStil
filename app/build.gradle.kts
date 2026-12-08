@@ -73,7 +73,14 @@ android {
         }
     }
 
+    // Generates the per-app language list (Android 13 and later) from the translated resource folders.
+    androidResources { generateLocaleConfig = true }
+
     buildTypes {
+        debug {
+            // en-XA and ar-XB test strings and right-to-left layout. Release builds have none.
+            isPseudoLocalesEnabled = true
+        }
         release {
             // Unsigned on purpose: CI signs (release.yml) and F-Droid compares against that signature.
             isMinifyEnabled = true
@@ -107,6 +114,11 @@ android {
         abortOnError = true
         // targetSdk follows the base (35). These two only matter for Google Play.
         disable += setOf("OldTargetApi", "ExpiredTargetSdkVersion")
+        // A partial translation must fail the build, not ship with English gaps.
+        error += setOf(
+            "MissingTranslation", "ExtraTranslation", "MissingQuantity",
+            "UnusedQuantity", "StringFormatInvalid", "StringFormatCount",
+        )
     }
 }
 

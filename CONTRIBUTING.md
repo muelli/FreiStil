@@ -35,7 +35,7 @@ Contributions of code, bug reports, translations and documentation are welcome.
 
 ## Translations
 
-All user-visible text lives in `app/src/main/res/values/strings.xml`. To add a language, copy it to `values-<code>/strings.xml` and translate; missing entries fall back to English. The store listing can be translated by copying `fastlane/metadata/android/en-US/` to a sibling locale directory.
+All user-visible text lives in `app/src/main/res/values/strings.xml`. To add a language, copy it to `values-<code>/strings.xml` and translate every entry. Lint fails on missing entries, so a new language must be complete. See `docs/TRANSLATING.md`.
 
 ## Bugs and security issues
 

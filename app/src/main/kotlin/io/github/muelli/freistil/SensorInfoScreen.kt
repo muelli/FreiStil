@@ -63,7 +63,7 @@ private fun TopRow(onBack: () -> Unit) {
     val back = stringResource(R.string.back)
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = back }) {
-            Text("←", style = MaterialTheme.typography.titleLarge)
+            BackArrow()
         }
         Text(stringResource(R.string.sensor_info_title), style = MaterialTheme.typography.titleLarge)
     }

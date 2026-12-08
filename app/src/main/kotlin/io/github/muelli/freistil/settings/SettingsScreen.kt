@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.muelli.freistil.R
 import io.github.muelli.freistil.alarm.Libre3AlarmConfig
+import io.github.muelli.freistil.BackArrow
 import io.github.muelli.freistil.alarm.Libre3AlarmTestSound
 import io.github.muelli.freistil.alarm.Libre3AlarmLimits
 import io.github.muelli.freistil.broadcast.Libre3BroadcastChoice
@@ -381,7 +382,7 @@ private fun TopRow(onBack: () -> Unit) {
     val back = stringResource(R.string.back)
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = back }) {
-            Text("←", style = MaterialTheme.typography.titleLarge)
+            BackArrow()
         }
         Text(stringResource(R.string.home_settings), style = MaterialTheme.typography.titleLarge)
     }
