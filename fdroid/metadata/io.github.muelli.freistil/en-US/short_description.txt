@@ -1,0 +1,1 @@
+Reads Libre 3 glucose sensors directly over NFC and Bluetooth

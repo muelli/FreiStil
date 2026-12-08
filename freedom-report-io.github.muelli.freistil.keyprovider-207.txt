@@ -1,0 +1,14 @@
+FreiStil key material (io.github.muelli.freistil.keyprovider): software-freedom report (versionCode 207)
+Generated 2026-12-08 18:11:53Z by GitHub Actions.
+
+== F-Droid scanner (fdroidserver 2.4.6) ==
+Command: fdroid scanner --exit-code freistil-keyprovider-207-rc.apk
+Result: PASS. No known non-free classes, trackers, or extra signing blocks.
+
+    2026-12-08 18:11:52,827 INFO: Scanning APK with dexdump for known non-free classes.
+    2026-12-08 18:11:53,315 INFO: Scanning APK for extra signing blocks.
+
+== Bundled native libraries ==
+
+All code is built from public source; licensing is documented in the
+project repository (LICENSE, NOTICE): https://github.com/muelli/FreiStil

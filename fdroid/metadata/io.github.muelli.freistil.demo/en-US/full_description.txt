@@ -1,0 +1,5 @@
+FreiStil Demo shows the FreiStil screens with made-up glucose readings. It needs no sensor and no key material.
+
+It starts with 14 days of generated readings, including a sensor change with its warm-up, and adds a new reading every minute. A banner on the home screen says that the data is not from a sensor.
+
+The demo asks for no permission. It has no NFC, Bluetooth or Health Connect access and never gives its values to another app. It installs next to FreiStil and shares no data with it.
