@@ -96,6 +96,8 @@ fun HomeScreen(
     onSettings: () -> Unit = {},
     // D87: opens the statistics screen.
     onStatistics: () -> Unit = {},
+    // Opens the sensor details.
+    onSensorInfo: () -> Unit = {},
     onWindow: (Libre3GraphWindow) -> Unit = {},
     // D73: the demo shows a banner and no scan button.
     demo: Boolean = false,
@@ -106,7 +108,7 @@ fun HomeScreen(
     val scan: (() -> Unit)? = onScan.takeUnless { demo }
     Surface(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-            TopRow(onStatistics, onSettings, showStatistics)
+            TopRow(onSensorInfo, onStatistics, onSettings, showStatistics, ui.hasSensor)
             if (demo) DemoBanner()
             Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
                 if (ui.hasSensor) {
@@ -126,7 +128,14 @@ fun HomeScreen(
 }
 
 @Composable
-private fun TopRow(onStatistics: () -> Unit, onSettings: () -> Unit, showStatistics: Boolean) {
+private fun TopRow(
+    onSensorInfo: () -> Unit,
+    onStatistics: () -> Unit,
+    onSettings: () -> Unit,
+    showStatistics: Boolean,
+    showSensorInfo: Boolean,
+) {
+    val sensorInfo = stringResource(R.string.home_sensor_info)
     val statistics = stringResource(R.string.home_statistics)
     val settings = stringResource(R.string.home_settings)
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -135,6 +144,11 @@ private fun TopRow(onStatistics: () -> Unit, onSettings: () -> Unit, showStatist
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.weight(1f),
         )
+        if (showSensorInfo) {
+            IconButton(onClick = onSensorInfo, modifier = Modifier.semantics { contentDescription = sensorInfo }) {
+                Text("ⓘ", style = MaterialTheme.typography.titleLarge)
+            }
+        }
         if (showStatistics) {
             IconButton(onClick = onStatistics, modifier = Modifier.semantics { contentDescription = statistics }) {
                 Text("∑", style = MaterialTheme.typography.titleLarge)
@@ -281,7 +295,7 @@ private fun StatusBlock(ui: Libre3HomeUi) {
 
 @Composable
 // Shows the largest whole unit.
-private fun sensorEndText(minutes: Int): String = when {
+internal fun sensorEndText(minutes: Int): String = when {
     minutes <= 0 -> stringResource(R.string.sensor_ended)
     minutes >= 1440 -> (minutes / 1440).let { pluralStringResource(R.plurals.sensor_ends_days, it, it) }
     minutes >= 60 -> (minutes / 60).let { pluralStringResource(R.plurals.sensor_ends_hours, it, it) }

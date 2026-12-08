@@ -152,6 +152,26 @@
     <string name="sensor_end_text_apply">Apply and scan a new sensor.</string>
     <!-- D87 -->
     <string name="home_statistics">Statistics</string>
+    <!-- WP42: sensor details screen. -->
+    <string name="home_sensor_info">Sensor details</string>
+    <string name="sensor_info_title">Sensor details</string>
+    <string name="sensor_info_type">Type</string>
+    <string name="sensor_info_type_plus">Libre 3 Plus</string>
+    <string name="sensor_info_type_libre3">Libre 3</string>
+    <string name="sensor_info_serial">Serial number</string>
+    <string name="sensor_info_activated">Activated</string>
+    <string name="sensor_info_ends">Ends</string>
+    <string name="sensor_info_wear">Wear time</string>
+    <string name="sensor_info_warmup">Warm-up</string>
+    <string name="sensor_info_unknown">Unknown</string>
+    <plurals name="sensor_info_wear_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="sensor_info_warmup_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
     <string name="stats_title">Statistics</string>
     <string name="stats_range_today">Today</string>
     <string name="stats_range_24h">24 hours</string>

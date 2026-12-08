@@ -23,6 +23,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -85,6 +86,7 @@ import io.github.muelli.freistil.ui.Libre3GraphSpan
 import io.github.muelli.freistil.ui.Libre3GraphWindow
 import io.github.muelli.freistil.ui.Libre3HomeModel
 import io.github.muelli.freistil.ui.Libre3HomeUi
+import io.github.muelli.freistil.ui.Libre3SensorInfo
 import io.github.muelli.freistil.ui.Libre3SensorLife
 import io.github.muelli.freistil.ui.rememberRefreshed
 import io.github.muelli.freistil.widget.Libre3WidgetUpdater
@@ -118,7 +120,13 @@ private val NO_SENSOR = Libre3HomeUi(
 // Refresh interval of the home screen. Decided by the lead for WP12.
 private const val REFRESH_MS = 15_000L
 
-private enum class Screen { HOME, SCAN, SETTINGS, IMPORT, STATS }
+// Read once a minute.
+private const val SENSOR_REFRESH_MS = 60_000L
+
+private enum class Screen { HOME, SCAN, SETTINGS, IMPORT, STATS, SENSOR }
+
+// One read. A null info means no sensor.
+private class SensorInfoLoad(val info: Libre3SensorInfo?)
 
 // A keyboard shortcut that changes the screen or refreshes the home screen.
 private enum class Libre3Shortcut { SETTINGS, SCAN, REFRESH }
@@ -495,6 +503,7 @@ class MainActivity : ComponentActivity() {
                     },
                     onSettings = { screen = Screen.SETTINGS },
                     onStatistics = { screen = Screen.STATS },
+                    onSensorInfo = { screen = Screen.SENSOR },
                     demo = BuildConfig.DEMO,
                     // The copy shows the new window at once. The store answers later.
                     onWindow = {
@@ -530,6 +539,23 @@ class MainActivity : ComponentActivity() {
                         showBack = true,
                         onBack = back,
                     )
+                    Screen.SENSOR -> {
+                        // Read off the main thread.
+                        // Null until the first read, so "no sensor" does not flash.
+                        val loaded by produceState<SensorInfoLoad?>(null) {
+                            while (true) {
+                                value = SensorInfoLoad(withContext(Dispatchers.IO) { loadSensorInfo() })
+                                delay(SENSOR_REFRESH_MS)
+                            }
+                        }
+                        val nowMs by produceState(System.currentTimeMillis()) {
+                            while (true) {
+                                delay(SENSOR_REFRESH_MS)
+                                value = System.currentTimeMillis()
+                            }
+                        }
+                        loaded?.let { SensorInfoScreen(it.info, nowMs, onBack = back) }
+                    }
                     Screen.IMPORT -> ImportScreen(
                         state = importState,
                         onChoose = { filePicker.launch(ZIP_TYPES) },
@@ -699,6 +725,13 @@ class MainActivity : ComponentActivity() {
             modifier = modifier,
             showBack = showBack,
         )
+    }
+
+    // The demo has no sensor store.
+    private fun loadSensorInfo(): Libre3SensorInfo? {
+        if (BuildConfig.DEMO) return null
+        return runCatching { Libre3StoreFactory.sensorStore(applicationContext).loadIdentity() }
+            .getOrNull()?.let { Libre3SensorInfo.from(it) }
     }
 
     // Copies the saved switches and the availability into the settings state.
