@@ -13,8 +13,7 @@ name: Dependabot verification metadata
 #
 # Trust model, stated plainly: the new hashes are recorded on first use, as with the manual
 # Refresh workflow. Review the diff of a Dependabot PR before merging it.
-# If Dependabot later refuses to rebase the PR because of the added commit, comment
-# "@dependabot recreate" on it.
+# dependabot-rebase.yml keeps these branches on main.
 
 on:
   pull_request:
@@ -167,3 +166,4 @@ jobs:
           # A push made with GITHUB_TOKEN starts no workflows; start the checks explicitly.
           gh workflow run ci.yml --ref "$BRANCH"
           gh workflow run reproducible.yml --ref "$BRANCH"
+          gh workflow run screenshots.yml --ref "$BRANCH"

@@ -44,6 +44,9 @@ jobs:
       - name: Ported base files are unmodified
         run: python3 -I scripts/port_from_base.py check
 
+      - name: Dependabot rebase script tests
+        run: python3 -I -m unittest discover -s scripts/tests
+
       - name: Build, test, lint, licence scan
         run: ./gradlew build --stacktrace
 

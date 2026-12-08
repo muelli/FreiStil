@@ -166,6 +166,31 @@ class RebaseTest(unittest.TestCase):
         self.assertEqual(self.repo.git("status", "--porcelain").stdout.strip(), "")
         self.assertFalse((self.repo.path / ".git/CHERRY_PICK_HEAD").exists())
 
+    def test_change_already_on_main_is_skipped(self):
+        # The lead merged the same bump by hand; Dependabot closes the PR later.
+        _, head = self.repo.dependabot_branch()
+        self.repo.write("gradle/libs.versions.toml", "[versions]\nksp = \"2\"\nroom = \"1\"\n")
+        main = self.repo.commit(HUMAN, "same bump by hand")
+        r = self.repo.run_script("rebase", main, head)
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertEqual(self.repo.git("status", "--porcelain").stdout.strip(), "")
+        self.assertFalse((self.repo.path / ".git/CHERRY_PICK_HEAD").exists())
+
+    def test_untracked_files_do_not_hide_an_empty_pick(self):
+        _, head = self.repo.dependabot_branch()
+        self.repo.write("gradle/libs.versions.toml", "[versions]\nksp = \"2\"\nroom = \"1\"\n")
+        main = self.repo.commit(HUMAN, "same bump by hand")
+        self.repo.write("stray.txt", "not tracked\n")
+        r = self.repo.run_script("rebase", main, head)
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+
+    def test_branch_merged_into_main_is_skipped(self):
+        _, head = self.repo.dependabot_branch()
+        self.repo.git("merge", "-q", "--ff-only", head)
+        main = self.repo.advance_main()
+        r = self.repo.run_script("rebase", main, head)
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+
     def test_workflow_change_exits_5(self):
         # GITHUB_TOKEN cannot push workflow files; a person rebases these PRs.
         self.repo.git("checkout", "-q", "-b", "dependabot/github_actions/a-2")

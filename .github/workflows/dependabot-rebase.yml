@@ -1,0 +1,326 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+name: Dependabot rebase
+
+# Dependabot does not rebase a branch that carries our metadata commit. When main moves,
+# this workflow rebases each open Dependabot branch onto main, regenerates the verification
+# metadata, and force-pushes the branch. Then it starts CI, Reproducible and Screenshots.
+# It never writes to main.
+#
+# Three jobs, so build code never runs with a write token:
+#   list:     reads the open pull requests. Runs no repository code.
+#   generate: rebases and regenerates the metadata (read-only token, no secrets). Uploads a patch.
+#   commit:   runs no build code. Applies the patch only if it touches the two metadata files.
+#             Pushes the rebased branch and starts the checks.
+#
+# Trust model, stated plainly: the rebase script runs from a copy taken from main.
+# The new hashes are recorded on first use, as with the manual Refresh workflow.
+# Review the diff of a Dependabot PR before merging it.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: dependabot-rebase
+  cancel-in-progress: true
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      matrix: ${{ steps.prs.outputs.matrix }}
+      main: ${{ steps.prs.outputs.main }}
+      count: ${{ steps.prs.outputs.count }}
+    steps:
+      - name: List the open Dependabot branches of this repository
+        id: prs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          PUSHED_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = push ]; then
+            MAIN="$PUSHED_SHA"
+          else
+            MAIN="$(gh api "repos/$REPO/commits/main" --jq .sha)"
+          fi
+          gh api --paginate "repos/$REPO/pulls?state=open&per_page=100" --jq '.[]' \
+            | jq -c --arg repo "$REPO" '
+                select(.user.login == "dependabot[bot]"
+                  and .head.repo.full_name == $repo
+                  and (.head.ref | startswith("dependabot/")))
+                | {number, ref: .head.ref, sha: .head.sha}' > "$RUNNER_TEMP/prs.jsonl"
+          jq -sc '{include: .}' "$RUNNER_TEMP/prs.jsonl" > "$RUNNER_TEMP/matrix.json"
+          COUNT="$(jq '.include | length' "$RUNNER_TEMP/matrix.json")"
+          {
+            echo "matrix=$(cat "$RUNNER_TEMP/matrix.json")"
+            echo "main=$MAIN"
+            echo "count=$COUNT"
+          } >> "$GITHUB_OUTPUT"
+
+  generate:
+    needs: list
+    if: needs.list.outputs.count != '0'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix: ${{ fromJSON(needs.list.outputs.matrix) }}
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.list.outputs.main }}
+          submodules: true
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Copy the rebase script out of the repository
+        run: cp scripts/dependabot_rebase.py "$RUNNER_TEMP/dependabot_rebase.py"
+
+      - name: Fetch the Dependabot branch
+        env:
+          BRANCH_SHA: ${{ matrix.sha }}
+        run: git fetch --no-tags origin "$BRANCH_SHA"
+
+      - name: Rebase onto main
+        id: rebase
+        env:
+          MAIN: ${{ needs.list.outputs.main }}
+          BRANCH_SHA: ${{ matrix.sha }}
+          GIT_COMMITTER_NAME: "github-actions[bot]"
+          GIT_COMMITTER_EMAIL: "41898282+github-actions[bot]@users.noreply.github.com"
+        run: |
+          set +e
+          python3 -I "$RUNNER_TEMP/dependabot_rebase.py" rebase "$MAIN" "$BRANCH_SHA" > "$RUNNER_TEMP/rebase.out"
+          RC=$?
+          set -e
+          echo "status=$RC" >> "$GITHUB_OUTPUT"
+          case "$RC" in
+            0) tail -n 1 "$RUNNER_TEMP/rebase.out" ;;
+            3|5) echo "::notice::rebase skipped (exit $RC)" ;;
+            *) exit "$RC" ;;
+          esac
+
+      - name: Record the skip
+        if: steps.rebase.outputs.status == '3' || steps.rebase.outputs.status == '5'
+        env:
+          STATUS: ${{ steps.rebase.outputs.status }}
+          MAIN: ${{ needs.list.outputs.main }}
+          BRANCH_SHA: ${{ matrix.sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/rebase-out"
+          if [ "$STATUS" = 3 ]; then
+            REASON="main is already in the branch history"
+          else
+            REASON="the branch changes workflow files"
+          fi
+          printf 'action=skip\nreason=%s\nmain=%s\nbranch=%s\n' "$REASON" "$MAIN" "$BRANCH_SHA" \
+            > "$RUNNER_TEMP/rebase-out/info.txt"
+
+      - name: Upload the skip notice
+        if: steps.rebase.outputs.status == '3' || steps.rebase.outputs.status == '5'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rebase-${{ matrix.number }}
+          path: ${{ runner.temp }}/rebase-out
+          retention-days: 3
+          if-no-files-found: error
+
+      - name: Match distributionSha256Sum to the wrapper's Gradle version
+        if: steps.rebase.outputs.status == '0'
+        run: |
+          set -euo pipefail
+          P=gradle/wrapper/gradle-wrapper.properties
+          VERSION="$(sed -n 's/^distributionUrl=.*gradle-\(.*\)-bin\.zip$/\1/p' "$P")"
+          [ -n "$VERSION" ] || { echo "::error::cannot read the Gradle version from $P"; exit 1; }
+          # Two independent sources must agree: the checksum gradle.org publishes, and the hash
+          # of the distribution actually downloaded.
+          PUBLISHED="$(curl -fsSL https://gradle.org/release-checksums/ \
+            | grep -A6 "data-version=\"$VERSION\"" | grep -oE '[0-9a-f]{64}' | head -1 || true)"
+          DOWNLOADED="$(curl -fsSL "https://services.gradle.org/distributions/gradle-$VERSION-bin.zip" | sha256sum | cut -d' ' -f1)"
+          if [ -z "$PUBLISHED" ] || [ "$PUBLISHED" != "$DOWNLOADED" ]; then
+            echo "::error::Gradle $VERSION: published checksum '$PUBLISHED' does not match download '$DOWNLOADED'"
+            exit 1
+          fi
+          if grep -q '^distributionSha256Sum=' "$P"; then
+            sed -i "s/^distributionSha256Sum=.*/distributionSha256Sum=$PUBLISHED/" "$P"
+          else
+            echo "distributionSha256Sum=$PUBLISHED" >> "$P"
+          fi
+          echo "Gradle $VERSION: $PUBLISHED"
+
+      - name: Set up JDK 21
+        if: steps.rebase.outputs.status == '0'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        if: steps.rebase.outputs.status == '0'
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platform-tools
+
+      - name: Set up Gradle
+        if: steps.rebase.outputs.status == '0'
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          dependency-graph: disabled  # its artifacts are absent from the metadata
+          cache-disabled: true        # resolve cold, as a CI run with a cache miss does
+
+      - name: Regenerate the metadata
+        if: steps.rebase.outputs.status == '0'
+        # Same task list as refresh-verification-metadata.yml; writing is a no-op under the
+        # configuration cache.
+        run: |
+          ./gradlew --no-daemon --write-verification-metadata sha256,sha512 \
+            --no-configuration-cache build :app:recordRoborazziUserImportDebug
+
+      - name: Check that the result verifies
+        if: steps.rebase.outputs.status == '0'
+        run: ./gradlew --no-daemon build :app:recordRoborazziUserImportDebug
+
+      - name: Collect the patch
+        if: steps.rebase.outputs.status == '0'
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/rebase-out"
+          mkdir -p "$OUT"
+          git checkout -- fastlane/  # screenshots belong to the Screenshots workflow
+          git add --intent-to-add gradle/verification-metadata.xml
+          git diff --binary -- gradle/verification-metadata.xml gradle/wrapper/gradle-wrapper.properties > "$OUT/metadata.patch"
+          OTHER="$(git status --porcelain | grep -vE ' (gradle/verification-metadata\.xml|gradle/wrapper/gradle-wrapper\.properties)$' || true)"
+          [ -z "$OTHER" ] || { echo "::warning::build changed other files (ignored):"; echo "$OTHER"; }
+
+      - name: Write the info file
+        if: steps.rebase.outputs.status == '0'
+        env:
+          MAIN: ${{ needs.list.outputs.main }}
+          BRANCH_SHA: ${{ matrix.sha }}
+        run: |
+          set -euo pipefail
+          TREE="$(tail -n 1 "$RUNNER_TEMP/rebase.out" | tr ' ' '\n' | sed -n 's/^tree=//p')"
+          [ -n "$TREE" ] || { echo "::error::no tree in the rebase output"; exit 1; }
+          printf 'action=push\nmain=%s\nbranch=%s\ntree=%s\n' "$MAIN" "$BRANCH_SHA" "$TREE" \
+            > "$RUNNER_TEMP/rebase-out/info.txt"
+
+      - name: Upload the rebase result
+        if: steps.rebase.outputs.status == '0'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rebase-${{ matrix.number }}
+          path: ${{ runner.temp }}/rebase-out
+          retention-days: 3
+          if-no-files-found: error
+
+  commit:
+    needs: [list, generate]
+    if: ${{ always() && needs.list.result == 'success' && needs.list.outputs.count != '0' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write  # push to the Dependabot branches
+      actions: write   # start CI, Reproducible and Screenshots on the pushed commit
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix: ${{ fromJSON(needs.list.outputs.matrix) }}
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.list.outputs.main }}
+          fetch-depth: 0
+
+      - name: Copy the rebase script out of the repository
+        run: cp scripts/dependabot_rebase.py "$RUNNER_TEMP/dependabot_rebase.py"
+
+      - name: Download the rebase result
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: rebase-${{ matrix.number }}
+          path: ${{ runner.temp }}/rebase-out
+
+      - name: Read the info file
+        id: info
+        env:
+          REF: ${{ matrix.ref }}
+          MAIN: ${{ needs.list.outputs.main }}
+          BRANCH_SHA: ${{ matrix.sha }}
+        run: |
+          set -euo pipefail
+          case "$REF" in dependabot/*) ;; *) echo "::error::not a Dependabot branch: $REF"; exit 1 ;; esac
+          INFO="$RUNNER_TEMP/rebase-out/info.txt"
+          ACTION="$(sed -n 's/^action=//p' "$INFO")"
+          case "$ACTION" in
+            skip) echo "::notice::rebase skipped for $REF" ;;
+            push)
+              [ "$(sed -n 's/^main=//p' "$INFO")" = "$MAIN" ] || { echo "::error::main differs from the generate job"; exit 1; }
+              [ "$(sed -n 's/^branch=//p' "$INFO")" = "$BRANCH_SHA" ] || { echo "::error::branch differs from the generate job"; exit 1; }
+              ;;
+            *) echo "::error::unknown action: $ACTION"; exit 1 ;;
+          esac
+          echo "action=$ACTION" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch the Dependabot branch
+        if: steps.info.outputs.action == 'push'
+        env:
+          BRANCH_SHA: ${{ matrix.sha }}
+        run: git fetch --no-tags origin "$BRANCH_SHA"
+
+      - name: Rebase again and compare the tree
+        if: steps.info.outputs.action == 'push'
+        env:
+          MAIN: ${{ needs.list.outputs.main }}
+          BRANCH_SHA: ${{ matrix.sha }}
+          GIT_COMMITTER_NAME: "github-actions[bot]"
+          GIT_COMMITTER_EMAIL: "41898282+github-actions[bot]@users.noreply.github.com"
+        run: |
+          set -euo pipefail
+          python3 -I "$RUNNER_TEMP/dependabot_rebase.py" rebase "$MAIN" "$BRANCH_SHA" > "$RUNNER_TEMP/rebase.out"
+          TREE="$(tail -n 1 "$RUNNER_TEMP/rebase.out" | tr ' ' '\n' | sed -n 's/^tree=//p')"
+          EXPECTED="$(sed -n 's/^tree=//p' "$RUNNER_TEMP/rebase-out/info.txt")"
+          [ -n "$EXPECTED" ] && [ "$TREE" = "$EXPECTED" ] || { echo "::error::tree differs from the generate job"; exit 1; }
+
+      - name: Check that the patch touches only the two metadata files
+        if: steps.info.outputs.action == 'push'
+        run: python3 -I "$RUNNER_TEMP/dependabot_rebase.py" check-patch "$RUNNER_TEMP/rebase-out/metadata.patch"
+
+      - name: Apply the patch and commit it
+        if: steps.info.outputs.action == 'push'
+        run: |
+          set -euo pipefail
+          PATCH="$RUNNER_TEMP/rebase-out/metadata.patch"
+          if [ -s "$PATCH" ]; then
+            git apply "$PATCH"
+            git add gradle/verification-metadata.xml gradle/wrapper/gradle-wrapper.properties
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "Refresh dependency verification metadata"
+          fi
+
+      - name: Push and start the checks
+        if: steps.info.outputs.action == 'push'
+        env:
+          REF: ${{ matrix.ref }}
+          BRANCH_SHA: ${{ matrix.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # The lease refuses the push if the branch moved after the list job ran.
+          git push --force-with-lease="refs/heads/$REF:$BRANCH_SHA" origin "HEAD:refs/heads/$REF"
+          # A push made with GITHUB_TOKEN starts no workflows; start the checks explicitly.
+          gh workflow run ci.yml --ref "$REF"
+          gh workflow run reproducible.yml --ref "$REF"
+          gh workflow run screenshots.yml --ref "$REF"
