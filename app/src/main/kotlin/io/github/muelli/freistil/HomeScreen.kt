@@ -42,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -411,6 +412,8 @@ private fun GlucoseGraph(
     )
     val gridColor = MaterialTheme.colorScheme.outlineVariant
     val dotColor = MaterialTheme.colorScheme.primary
+    // A faint band, so the grid and curve stay readable.
+    val bandColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
     // Muted, so the other apps' line stays behind the own points.
     val otherColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
     val markColor = MaterialTheme.colorScheme.onSurfaceVariant
@@ -619,6 +622,17 @@ private fun GlucoseGraph(
             listOf(100.0, 200.0, 300.0)
         } else {
             listOf(5.0, 10.0, 15.0).map { it * Libre3GlucoseFormat.MMOLL_TO_MGDL }
+        }
+        // Drawn under the grid.
+        ui.target?.let { band ->
+            clipRect(left, top, right, bottom) {
+                val bandTop = y(band.last.toDouble())
+                drawRect(
+                    bandColor,
+                    topLeft = Offset(left, bandTop),
+                    size = Size(right - left, y(band.first.toDouble()) - bandTop),
+                )
+            }
         }
         gridMgdl.filter { it <= yMax }.forEach { mgdl ->
             val lineY = y(mgdl)

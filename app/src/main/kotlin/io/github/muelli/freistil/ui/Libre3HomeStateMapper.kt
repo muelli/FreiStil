@@ -26,6 +26,7 @@ object Libre3HomeStateMapper {
         oldestMs: Long? = null,
         others: List<Libre3GraphPoint> = emptyList(),
         sensorEndsAtMs: Long? = null,
+        target: IntRange? = null,
     ): Libre3HomeUi {
         val ageMs = newest?.let { nowMs - it.timestampMs }
         val stale = ageMs == null || ageMs >= STALE_AFTER_MS
@@ -86,6 +87,7 @@ object Libre3HomeStateMapper {
             nowMs = nowMs,
             otherGraph = otherGraph,
             sensorRemainingMinutes = sensorRemainingMinutes,
+            target = if (hasSensor) target else null,
         )
     }
 

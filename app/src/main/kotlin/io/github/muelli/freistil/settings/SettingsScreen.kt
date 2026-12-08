@@ -70,6 +70,8 @@ fun SettingsScreen(
     onTestSound: ((Libre3AlarmTestSound) -> Unit)? = null,
     broadcast: Libre3BroadcastChoice? = null,
     onBroadcast: (Libre3BroadcastChoice) -> Unit = {},
+    targetRange: Libre3TargetRange? = null,
+    onTargetRange: (Libre3TargetRange) -> Boolean = { true },
 ) {
     Surface(modifier = modifier.fillMaxSize()) {
         Column(
@@ -96,6 +98,7 @@ fun SettingsScreen(
             // Placed before the long sections. Its title shows without a scroll (D71).
             broadcast?.let { BroadcastSection(it, onBroadcast) }
             alarms?.let { AlarmSection(it, unit, onAlarms) }
+            targetRange?.let { TargetSection(it, unit, onTargetRange) }
             onTestSound?.let { AlarmSoundSection(it) }
             keyMaterial?.let { KeyMaterialSection(it, onImport) }
             accountId?.let { AccountSection(it, onAccountId) }
@@ -168,6 +171,40 @@ private fun AlarmSection(alarms: Libre3AlarmConfig, unit: Libre3GlucoseUnit, onA
     }) { Text(stringResource(R.string.settings_alarms_save)) }
     if (invalid) {
         Text(stringResource(R.string.settings_alarms_invalid), style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+@Composable
+// The target range is apart from the alarm limits (D106). It saves with its button.
+private fun TargetSection(target: Libre3TargetRange, unit: Libre3GlucoseUnit, onTarget: (Libre3TargetRange) -> Boolean) {
+    val locale = LocalConfiguration.current.locales[0]
+    // The last accepted range. A refusal keeps it.
+    var current by remember { mutableStateOf(target) }
+    var invalid by remember { mutableStateOf(false) }
+    // The text a field showed when the range was saved. An untouched field keeps the stored value.
+    var initialLow by remember { mutableStateOf(Libre3GlucoseFormat.format(target.lowMgdl, unit, locale)) }
+    var initialHigh by remember { mutableStateOf(Libre3GlucoseFormat.format(target.highMgdl, unit, locale)) }
+    var lowText by remember { mutableStateOf(initialLow) }
+    var highText by remember { mutableStateOf(initialHigh) }
+    val unitLabel = Libre3GlucoseFormat.label(unit)
+    Text(stringResource(R.string.settings_target), style = MaterialTheme.typography.titleMedium)
+    AlarmField(stringResource(R.string.settings_target_low_field, unitLabel), lowText) { lowText = it }
+    AlarmField(stringResource(R.string.settings_target_high_field, unitLabel), highText) { highText = it }
+    OutlinedButton(onClick = {
+        val low = glucoseOf(lowText, initialLow, current.lowMgdl, unit)
+        val high = glucoseOf(highText, initialHigh, current.highMgdl, unit)
+        val next = if (low != null && high != null) Libre3TargetRange(low, high) else null
+        if (next != null && next.isValid && onTarget(next)) {
+            current = next
+            invalid = false
+            initialLow = Libre3GlucoseFormat.format(next.lowMgdl, unit, locale)
+            initialHigh = Libre3GlucoseFormat.format(next.highMgdl, unit, locale)
+        } else {
+            invalid = true
+        }
+    }) { Text(stringResource(R.string.settings_target_save)) }
+    if (invalid) {
+        Text(stringResource(R.string.settings_target_invalid), style = MaterialTheme.typography.bodyLarge)
     }
 }
 

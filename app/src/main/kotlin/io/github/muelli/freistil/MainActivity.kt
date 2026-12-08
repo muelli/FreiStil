@@ -57,7 +57,6 @@ import io.github.muelli.freistil.health.Libre3HealthMirror
 import io.github.muelli.freistil.health.Libre3HealthPrefs
 import io.github.muelli.freistil.health.Libre3HealthSwitches
 import io.github.muelli.freistil.health.Libre3OtherGlucose
-import io.github.muelli.freistil.alarm.Libre3AlarmConfig
 import io.github.muelli.freistil.alarm.Libre3AlarmGraph
 import io.github.muelli.freistil.alarm.Libre3AlarmSettings
 import io.github.muelli.freistil.alarm.Libre3AlarmTestSound
@@ -240,13 +239,13 @@ class MainActivity : ComponentActivity() {
     // D73: the demo writes made-up readings. Built on first use, in the demo only.
     private val demoRunner by lazy { Libre3DemoRunner.forApp(applicationContext) }
 
-    // D87: the statistics read the stored rows. The demo uses the default alarm limits (D73).
+    // D106: target range for stats.
     private val statsModel by lazy {
         Libre3StatsModel(
             rows = { Libre3StoreFactory.mirrorSource(applicationContext).allUsable() },
             limits = {
-                val config = if (BuildConfig.DEMO) Libre3AlarmConfig() else Libre3AlarmSettings(applicationContext).config
-                config.lowMgdl.toDouble() to config.highMgdl.toDouble()
+                val range = settings.targetRange
+                range.lowMgdl.toDouble() to range.highMgdl.toDouble()
             },
             nowMs = System::currentTimeMillis,
             zone = ZoneId.systemDefault(),
@@ -280,6 +279,8 @@ class MainActivity : ComponentActivity() {
                     Libre3StoreFactory.sensorStore(applicationContext).loadIdentity()
                 }.getOrNull()?.let { Libre3SensorLife.endsAtMs(it.activatedAtMs, it.wearDurationMinutes) }
             },
+            // Read on each refresh (D106).
+            target = { settings.targetRange.let { it.lowMgdl..it.highMgdl } },
         )
     }
 
@@ -588,6 +589,8 @@ class MainActivity : ComponentActivity() {
                             if (BuildConfig.DEMO) null else Libre3AlarmSettings(applicationContext)
                         }
                         var alarmConfig by remember { mutableStateOf(alarmSettings?.config) }
+                        // Read once per visit. Saved apart from the alarms (D106).
+                        var targetRange by remember { mutableStateOf(settings.targetRange) }
                         // The demo plays the alarm sounds on request (D81). The main app has no test.
                         val alarmSounds = remember {
                             if (BuildConfig.DEMO) Libre3AlarmTestSounds.forApp(applicationContext) else null
@@ -625,6 +628,15 @@ class MainActivity : ComponentActivity() {
                                     alarmConfig = next
                                     Libre3Log.i("Alarm settings saved")
                                     Libre3AlarmGraph.requestCheck(applicationContext)
+                                }
+                                saved
+                            },
+                            targetRange = targetRange,
+                            onTargetRange = { next ->
+                                val saved = next.isValid
+                                if (saved) {
+                                    settings.targetRange = next
+                                    targetRange = next
                                 }
                                 saved
                             },

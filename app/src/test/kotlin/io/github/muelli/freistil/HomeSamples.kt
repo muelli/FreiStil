@@ -33,6 +33,7 @@ object HomeSamples {
         graph = curve(2),
         graphFromMs = NOW - SPAN,
         graphToMs = NOW,
+        target = 70..180,
     )
 
     val stale = fresh.copy(value = null, trend = null, ageMinutes = 14, stale = true, graph = curve(14))

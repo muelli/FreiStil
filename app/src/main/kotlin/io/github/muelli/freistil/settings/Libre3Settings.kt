@@ -24,6 +24,23 @@ class Libre3Settings(context: Context) {
             prefs.edit().putString(KEY_LOG_LEVEL, value.name).commit()
         }
 
+    /** The target range of D106. An invalid stored pair gives the default. */
+    var targetRange: Libre3TargetRange
+        get() {
+            val default = Libre3TargetRange()
+            val stored = Libre3TargetRange(
+                lowMgdl = prefs.getInt(KEY_TARGET_LOW, default.lowMgdl),
+                highMgdl = prefs.getInt(KEY_TARGET_HIGH, default.highMgdl),
+            )
+            return if (stored.isValid) stored else default
+        }
+        set(value) {
+            prefs.edit()
+                .putInt(KEY_TARGET_LOW, value.lowMgdl)
+                .putInt(KEY_TARGET_HIGH, value.highMgdl)
+                .commit()
+        }
+
     // An unknown stored name gives the default.
     private inline fun <reified E : Enum<E>> enumOrDefault(key: String, default: E): E {
         val stored = prefs.getString(key, null) ?: return default
@@ -34,5 +51,7 @@ class Libre3Settings(context: Context) {
         const val FILE_NAME = "freistil_settings"
         const val KEY_UNIT = "unit"
         const val KEY_LOG_LEVEL = "log_level"
+        const val KEY_TARGET_LOW = "target_low"
+        const val KEY_TARGET_HIGH = "target_high"
     }
 }

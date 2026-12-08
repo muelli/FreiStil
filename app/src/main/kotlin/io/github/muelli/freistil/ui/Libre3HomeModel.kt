@@ -17,6 +17,8 @@ class Libre3HomeModel(
         { _, _, _ -> emptyList() },
     // Sensor end in epoch ms. Read only with a sensor.
     private val sensorEndsAtMs: () -> Long? = { null },
+    // Target range (D106). Read with a sensor.
+    private val target: () -> IntRange? = { null },
 ) {
 
     /**
@@ -39,9 +41,11 @@ class Libre3HomeModel(
         val oldest = if (sensor) reader.oldestTimestampMs() else null
         val otherPoints = if (sensor) others(end - window.span.ms, end, nowMs) else emptyList()
         val endsAt = if (sensor) sensorEndsAtMs() else null
+        val range = if (sensor) target() else null
         return Libre3HomeStateMapper.map(
             sensor, phase, newest, history, nowMs, glucoseUnit, lang, window, oldest, otherPoints,
             sensorEndsAtMs = endsAt,
+            target = range,
         )
     }
 }

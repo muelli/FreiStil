@@ -63,4 +63,6 @@ data class Libre3HomeUi(
     val otherGraph: List<Libre3GraphPoint> = emptyList(),
     /** Whole minutes until the sensor ends, rounded up. Null when the end is not known. */
     val sensorRemainingMinutes: Int? = null,
+    /** The target range in mg/dL, drawn as a band. Null when no sensor is stored (D106). */
+    val target: IntRange? = null,
 )
