@@ -73,6 +73,7 @@ fun SettingsScreen(
     onBroadcast: (Libre3BroadcastChoice) -> Unit = {},
     targetRange: Libre3TargetRange? = null,
     onTargetRange: (Libre3TargetRange) -> Boolean = { true },
+    onExportNotes: (() -> Unit)? = null,
 ) {
     Surface(modifier = modifier.fillMaxSize()) {
         Column(
@@ -103,8 +104,10 @@ fun SettingsScreen(
             onTestSound?.let { AlarmSoundSection(it) }
             keyMaterial?.let { KeyMaterialSection(it, onImport) }
             accountId?.let { AccountSection(it, onAccountId) }
-            if (onExportReadings != null || onExportLog != null || onShareReadings != null || onShareLog != null) {
-                ExportSection(onExportReadings, onExportLog, onShareReadings, onShareLog)
+            if (onExportReadings != null || onExportLog != null || onShareReadings != null || onShareLog != null ||
+                onExportNotes != null
+            ) {
+                ExportSection(onExportReadings, onExportLog, onShareReadings, onShareLog, onExportNotes)
             }
             health?.let { HealthSection(it, onHealthWrite, onHealthShowOthers) }
         }
@@ -360,6 +363,7 @@ private fun ExportSection(
     onLog: (() -> Unit)?,
     onShareReadings: (() -> Unit)?,
     onShareLog: (() -> Unit)?,
+    onNotes: (() -> Unit)?,
 ) {
     Text(stringResource(R.string.settings_export), style = MaterialTheme.typography.titleMedium)
     if (onReadings != null) {
@@ -367,6 +371,9 @@ private fun ExportSection(
     }
     if (onLog != null) {
         OutlinedButton(onClick = onLog) { Text(stringResource(R.string.export_log)) }
+    }
+    if (onNotes != null) {
+        OutlinedButton(onClick = onNotes) { Text(stringResource(R.string.export_notes)) }
     }
     // The share buttons come after the export buttons. They open the share sheet.
     if (onShareReadings != null) {

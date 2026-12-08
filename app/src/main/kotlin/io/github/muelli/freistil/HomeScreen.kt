@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +44,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -69,6 +72,7 @@ import androidx.compose.ui.unit.sp
 import io.github.muelli.freistil.protocol.Libre3WarmupState.Phase
 import io.github.muelli.freistil.protocol.parse.Libre3Trend
 import io.github.muelli.freistil.service.Libre3SensorService
+import io.github.muelli.freistil.store.notes.Libre3NoteKind
 import io.github.muelli.freistil.ui.Libre3GlucoseFormat
 import io.github.muelli.freistil.ui.Libre3GlucoseUnit
 import io.github.muelli.freistil.ui.Libre3GraphGeometry
@@ -424,6 +428,7 @@ private fun GlucoseGraph(
     // Muted, so the other apps' line stays behind the own points.
     val otherColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
     val markColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val scheme = MaterialTheme.colorScheme
     val description = stringResource(R.string.graph_description)
     val density = LocalDensity.current
     val leftPx = with(density) { 44.dp.toPx() }
@@ -652,6 +657,22 @@ private fun GlucoseGraph(
             )
         }
 
+        // Marks stay under the curve.
+        clipRect(left, top, right, bottom) {
+            val half = 3.dp.toPx()
+            val height = 6.dp.toPx()
+            ui.noteMarks.forEach { mark ->
+                val cx = x(mark.timestampMs) + shiftPx
+                val path = Path().apply {
+                    moveTo(cx, bottom - height)
+                    lineTo(cx + half, bottom)
+                    lineTo(cx - half, bottom)
+                    close()
+                }
+                drawPath(path, noteMarkColor(mark.kind, scheme))
+            }
+        }
+
         // Clip the points to the plot.
         clipRect(left, top, right, bottom) {
             // Other apps' points go first, so the own points draw on top.
@@ -689,6 +710,14 @@ private fun GlucoseGraph(
             }
         }
     }
+}
+
+// Each kind of note has its own theme colour on the graph.
+private fun noteMarkColor(kind: Libre3NoteKind, scheme: ColorScheme): Color = when (kind) {
+    Libre3NoteKind.FOOD -> scheme.tertiary
+    Libre3NoteKind.RAPID_INSULIN, Libre3NoteKind.LONG_INSULIN -> scheme.primary
+    Libre3NoteKind.EXERCISE -> scheme.secondary
+    Libre3NoteKind.NOTE -> scheme.onSurfaceVariant
 }
 
 /** Whole hours in local time, where the local hour is a multiple of 3. */

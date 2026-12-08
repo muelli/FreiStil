@@ -4,9 +4,11 @@ package io.github.muelli.freistil
 
 import io.github.muelli.freistil.protocol.Libre3WarmupState.Phase
 import io.github.muelli.freistil.protocol.parse.Libre3Trend
+import io.github.muelli.freistil.store.notes.Libre3NoteKind
 import io.github.muelli.freistil.ui.Libre3GlucoseUnit
 import io.github.muelli.freistil.ui.Libre3GraphPoint
 import io.github.muelli.freistil.ui.Libre3HomeUi
+import io.github.muelli.freistil.ui.Libre3NoteMark
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -34,6 +36,10 @@ object HomeSamples {
         graphFromMs = NOW - SPAN,
         graphToMs = NOW,
         target = 70..180,
+        noteMarks = listOf(
+            Libre3NoteMark(NOW - 3 * 60 * 60_000L, Libre3NoteKind.FOOD),
+            Libre3NoteMark(NOW - 170 * 60_000L, Libre3NoteKind.RAPID_INSULIN),
+        ),
     )
 
     val stale = fresh.copy(value = null, trend = null, ageMinutes = 14, stale = true, graph = curve(14))

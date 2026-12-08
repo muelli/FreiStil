@@ -3,6 +3,7 @@ package io.github.muelli.freistil.ui
 
 import io.github.muelli.freistil.protocol.Libre3WarmupState
 import io.github.muelli.freistil.protocol.parse.Libre3Trend
+import io.github.muelli.freistil.store.notes.Libre3Note
 import io.github.muelli.freistil.store.readings.Libre3DisplayReading
 import java.util.Locale
 import kotlin.math.ceil
@@ -27,6 +28,7 @@ object Libre3HomeStateMapper {
         others: List<Libre3GraphPoint> = emptyList(),
         sensorEndsAtMs: Long? = null,
         target: IntRange? = null,
+        notes: List<Libre3Note> = emptyList(),
     ): Libre3HomeUi {
         val ageMs = newest?.let { nowMs - it.timestampMs }
         val stale = ageMs == null || ageMs >= STALE_AFTER_MS
@@ -63,6 +65,16 @@ object Libre3HomeStateMapper {
             emptyList()
         }
 
+        // Only window notes are marks.
+        val noteMarks = if (hasSensor) {
+            notes
+                .filter { it.timestampMs in graphFromMs..graphToMs }
+                .sortedBy { it.timestampMs }
+                .map { Libre3NoteMark(it.timestampMs, it.kind) }
+        } else {
+            emptyList()
+        }
+
         val sensorRemainingMinutes = if (hasSensor && sensorEndsAtMs != null) {
             Libre3SensorLife.remainingMinutes(sensorEndsAtMs, nowMs)
         } else {
@@ -88,6 +100,7 @@ object Libre3HomeStateMapper {
             otherGraph = otherGraph,
             sensorRemainingMinutes = sensorRemainingMinutes,
             target = if (hasSensor) target else null,
+            noteMarks = noteMarks,
         )
     }
 

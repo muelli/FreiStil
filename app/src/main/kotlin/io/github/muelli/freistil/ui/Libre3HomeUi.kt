@@ -65,4 +65,6 @@ data class Libre3HomeUi(
     val sensorRemainingMinutes: Int? = null,
     /** The target range in mg/dL, drawn as a band. Null when no sensor is stored (D106). */
     val target: IntRange? = null,
+    /** The notes in the window, oldest first. The graph draws them as marks. */
+    val noteMarks: List<Libre3NoteMark> = emptyList(),
 )

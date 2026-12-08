@@ -3,6 +3,7 @@
 package io.github.muelli.freistil.ui
 
 import io.github.muelli.freistil.protocol.Libre3WarmupState
+import io.github.muelli.freistil.store.notes.Libre3Note
 import io.github.muelli.freistil.store.readings.Libre3ReadingsReader
 import java.util.Locale
 
@@ -19,6 +20,8 @@ class Libre3HomeModel(
     private val sensorEndsAtMs: () -> Long? = { null },
     // Target range (D106). Read with a sensor.
     private val target: () -> IntRange? = { null },
+    // Notes of the window (D108). Read only with a sensor.
+    private val notes: (fromMs: Long, toMs: Long) -> List<Libre3Note> = { _, _ -> emptyList() },
 ) {
 
     /**
@@ -42,10 +45,12 @@ class Libre3HomeModel(
         val otherPoints = if (sensor) others(end - window.span.ms, end, nowMs) else emptyList()
         val endsAt = if (sensor) sensorEndsAtMs() else null
         val range = if (sensor) target() else null
+        val windowNotes = if (sensor) notes(end - window.span.ms, end) else emptyList()
         return Libre3HomeStateMapper.map(
             sensor, phase, newest, history, nowMs, glucoseUnit, lang, window, oldest, otherPoints,
             sensorEndsAtMs = endsAt,
             target = range,
+            notes = windowNotes,
         )
     }
 }

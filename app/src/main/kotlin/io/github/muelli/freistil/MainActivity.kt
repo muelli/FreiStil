@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import io.github.muelli.freistil.demo.Libre3DemoRunner
 import io.github.muelli.freistil.export.Libre3CsvExport
 import io.github.muelli.freistil.export.Libre3LogExport
+import io.github.muelli.freistil.export.Libre3NotesCsvExport
 import io.github.muelli.freistil.export.Libre3Share
 import io.github.muelli.freistil.keymaterial.ImportScreen
 import io.github.muelli.freistil.keymaterial.Libre3ImportFlow
@@ -211,6 +212,16 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val notesPicker = registerForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if (uri != null) {
+            exportTo(uri, "notes", "rows", R.string.export_notes_done) { out ->
+                val notes = notesStore().all()
+                out.bufferedWriter(Charsets.UTF_8).use { Libre3NotesCsvExport.write(notes, it, TimeZone.getDefault()) }
+                notes.size.toLong()
+            }
+        }
+    }
+
     private val logPicker = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
         if (uri != null) {
             exportTo(uri, "log", "bytes", R.string.export_log_done) { out ->
@@ -285,6 +296,10 @@ class MainActivity : ComponentActivity() {
             },
             // Read on each refresh (D106).
             target = { settings.targetRange.let { it.lowMgdl..it.highMgdl } },
+            // No marks on error.
+            notes = { from, to ->
+                runCatching { notesStore().between(from, to) }.getOrDefault(emptyList())
+            },
         )
     }
 
@@ -371,6 +386,11 @@ class MainActivity : ComponentActivity() {
     // Shared by the settings button and the Ctrl+E shortcut.
     private fun exportReadings() {
         csvPicker.launch(Libre3CsvExport.fileName(System.currentTimeMillis(), TimeZone.getDefault()))
+    }
+
+    // From settings.
+    private fun exportNotes() {
+        notesPicker.launch(Libre3NotesCsvExport.fileName(System.currentTimeMillis(), TimeZone.getDefault()))
     }
 
     // Shared by the settings button and the Ctrl+L shortcut.
@@ -733,6 +753,7 @@ class MainActivity : ComponentActivity() {
                             }) else null,
                             onExportReadings = { exportReadings() },
                             onExportLog = { exportLog() },
+                            onExportNotes = { exportNotes() },
                             onShareReadings = { shareReadings() },
                             onShareLog = { shareLog() },
                             health = if (BuildConfig.DEMO) null else healthUi,
