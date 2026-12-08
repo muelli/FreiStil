@@ -157,6 +157,8 @@
     <string name="sensor_end_title_ended">Sensor has ended</string>
     <string name="sensor_end_text_ready">Have a new sensor ready.</string>
     <string name="sensor_end_text_apply">Apply and scan a new sensor.</string>
+    <string name="reminders_channel">Reminders</string>
+    <string name="reminder_default_title">Reminder</string>
     <!-- D87 -->
     <string name="home_statistics">Statistics</string>
     <!-- WP42: sensor details screen. -->

@@ -11,6 +11,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.health.READ_BLOOD_GLUCOSE" />
     <uses-permission android:name="android.permission.health.WRITE_BLOOD_GLUCOSE" />
     <!-- D79: exact wake-ups for the alarm check. Android 12 needs the first; 13 and later need the second. -->
@@ -83,6 +84,17 @@
             android:foregroundServiceType="connectedDevice" />
         <!-- D79: runs the alarm check on a wake-up and on the snooze button. Not exported. -->
         <receiver android:name=".alarm.Libre3AlarmReceiver" android:exported="false" />
+        <!-- D111: runs one reminder on its wake-up. Not exported. -->
+        <receiver android:name=".reminders.Libre3ReminderReceiver" android:exported="false" />
+        <!-- D111: plans the reminders again after boot, an app update or a clock change. -->
+        <receiver android:name=".reminders.Libre3ReminderRescheduleReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
         <receiver
             android:name=".widget.Libre3WidgetProvider"
             android:exported="false">

@@ -66,6 +66,7 @@ import io.github.muelli.freistil.broadcast.Libre3BroadcastChoice
 import io.github.muelli.freistil.broadcast.Libre3BroadcastReceivers
 import io.github.muelli.freistil.broadcast.Libre3BroadcastSettings
 import io.github.muelli.freistil.protocol.nfc.Libre3NfcSession
+import io.github.muelli.freistil.reminders.Libre3ReminderGraph
 import io.github.muelli.freistil.scan.Libre3ScanFlow
 import io.github.muelli.freistil.scan.Libre3ScanState
 import io.github.muelli.freistil.scan.ScanScreen
@@ -306,6 +307,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent { FreiStilTheme { MainContent() } }
+        Libre3ReminderGraph.requestRescheduleAll(this)
     }
 
     override fun onStart() {
