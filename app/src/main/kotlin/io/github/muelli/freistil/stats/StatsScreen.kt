@@ -49,6 +49,7 @@ import io.github.muelli.freistil.ui.Libre3GlucoseUnit
 import java.math.RoundingMode
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
+import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -141,6 +142,7 @@ private fun Values(data: Libre3StatsData, unit: Libre3GlucoseUnit, locale: Local
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         ValueRow(stringResource(R.string.stats_days), number("0.0", data.availableDays, locale))
+        data.activePercent?.let { ValueRow(stringResource(R.string.stats_active), percent(it.toDouble(), locale)) }
         ValueRow(stringResource(R.string.stats_readings), number("0", data.readingCount.toDouble(), locale))
         ValueRow(stringResource(R.string.stats_average), glucose(data.averageMgdl))
         ValueRow(stringResource(R.string.stats_median), glucose(data.medianMgdl))
@@ -165,14 +167,56 @@ private fun Values(data: Libre3StatsData, unit: Libre3GlucoseUnit, locale: Local
         ValueRow(stringResource(R.string.stats_in_range), percent(data.tir.inRange, locale))
         ValueRow(stringResource(R.string.stats_low), percent(data.tir.low, locale))
         ValueRow(stringResource(R.string.stats_very_low), percent(data.tir.veryLow, locale))
+        EventRow(R.string.stats_low_events, Libre3LowEvents.LOW_MGDL, data.lowEvents, unit, locale)
+        EventRow(R.string.stats_very_low_events, Libre3LowEvents.VERY_LOW_MGDL, data.veryLowEvents, unit, locale)
         // The AAPS band is defined in mg/dL. The label stays in mg/dL in every unit.
         ValueRow(stringResource(R.string.stats_tight), percent(data.tightRangePercent, locale))
+        if (data.lowEvents.isNotEmpty()) {
+            LowEventList(data.lowEvents, locale)
+        }
         if (data.hourlyPercentiles.isNotEmpty()) {
             AgpChart(data, unit, locale)
         }
         if (data.days.isNotEmpty()) {
             DailyGraphs(data, locale)
         }
+    }
+}
+
+@Composable
+private fun EventRow(
+    labelRes: Int,
+    levelMgdl: Double,
+    events: List<Libre3LowEpisode>,
+    unit: Libre3GlucoseUnit,
+    locale: Locale,
+) {
+    val level = Libre3GlucoseFormat.format(levelMgdl.roundToInt(), unit, locale)
+    val value = if (events.isEmpty()) {
+        "0"
+    } else {
+        // Mean length in whole minutes.
+        val averageMinutes = events.map { it.minutes }.average().roundToInt()
+        stringResource(R.string.stats_events_value, events.size, averageMinutes)
+    }
+    ValueRow(stringResource(labelRes, level, Libre3GlucoseFormat.label(unit)), value)
+}
+
+// Keeps the list short.
+private const val RECENT_EVENTS = 20
+
+@Composable
+private fun LowEventList(events: List<Libre3LowEpisode>, locale: Locale) {
+    val format = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+        .withLocale(locale)
+        .withZone(ZoneId.systemDefault())
+    Text(stringResource(R.string.stats_events_title), style = MaterialTheme.typography.titleSmall)
+    events.takeLast(RECENT_EVENTS).asReversed().forEach { event ->
+        val start = format.format(Instant.ofEpochMilli(event.startMs))
+        Text(
+            stringResource(R.string.stats_event_item, start, event.minutes),
+            style = MaterialTheme.typography.bodyLarge,
+        )
     }
 }
 

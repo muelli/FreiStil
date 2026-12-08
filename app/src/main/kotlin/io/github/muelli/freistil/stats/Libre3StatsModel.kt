@@ -30,6 +30,9 @@ class Libre3StatsModel(
             .copy(
                 hourlyPercentiles = Libre3GlucoseStats.hourlyPercentiles(points, zone),
                 days = Libre3GlucoseStats.dailyCurves(points, start, now, zone),
+                lowEvents = Libre3LowEvents.episodes(points, Libre3LowEvents.LOW_MGDL),
+                veryLowEvents = Libre3LowEvents.episodes(points, Libre3LowEvents.VERY_LOW_MGDL),
+                activePercent = Libre3SensorUsage.activePercent(points, start, now),
             )
     }
 }

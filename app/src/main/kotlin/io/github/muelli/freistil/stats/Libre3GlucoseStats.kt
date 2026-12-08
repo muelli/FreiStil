@@ -55,7 +55,11 @@ data class Libre3StatsData(
     val tightRangePercent: Double = 0.0,
     val tir: Libre3TirBreakdown = Libre3TirBreakdown(),
     val hourlyPercentiles: List<Libre3HourlyPercentile> = emptyList(),
-    val days: List<Libre3StatsDay> = emptyList()
+    val days: List<Libre3StatsDay> = emptyList(),
+    // Oldest first (WP46b).
+    val lowEvents: List<Libre3LowEpisode> = emptyList(),
+    val veryLowEvents: List<Libre3LowEpisode> = emptyList(),
+    val activePercent: Int? = null
 )
 
 // Source 40-47.

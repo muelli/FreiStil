@@ -22,6 +22,12 @@ object StatsSamples {
         gmiPercent = 6.61,
         tightRangePercent = 52.0,
         tir = Libre3TirBreakdown(veryLow = 0.5, low = 2.5, inRange = 76.0, high = 17.0, veryHigh = 4.0),
+        activePercent = 96,
+        lowEvents = listOf(
+            Libre3LowEpisode(1_796_267_400_000L, 1_796_268_600_000L),
+            Libre3LowEpisode(1_796_532_000_000L, 1_796_533_800_000L),
+        ),
+        veryLowEvents = listOf(Libre3LowEpisode(1_796_436_000_000L, 1_796_436_960_000L)),
         hourlyPercentiles = median.mapIndexed { h, m ->
             val v = m.toDouble()
             Libre3HourlyPercentile(h, v - 38, v - 18, v, v + 22, v + 55)
