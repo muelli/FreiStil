@@ -43,16 +43,13 @@ class HomeScreenshotTest {
     @Test
     fun noSensor() = capture("$PHONE/5.png", HomeSamples.noSensor)
 
-    // Desktop window and external display (D24): the wide layout.
-    @Test
-    @Config(qualifiers = "w1280dp-h800dp-mdpi")
-    fun wideWindow() = capture("$TABLET/1.png", HomeSamples.fresh)
+    // The wide layout (D24) is in DesktopScreenshotTest (D105).
 
     private fun capture(path: String, ui: Libre3HomeUi) {
         captureRoboImage(filePath = path) { FreiStilTheme { HomeScreen(ui) } }
     }
 
-    private companion object {
+    companion object {
         const val IMAGES = "../fastlane/metadata/android/en-US/images"
         const val PHONE = "$IMAGES/phoneScreenshots"
         const val TABLET = "$IMAGES/tenInchScreenshots"
