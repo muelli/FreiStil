@@ -19,6 +19,11 @@ android {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
     }
+    // The migration test reads the schemas as assets.
+    sourceSets.getByName("test").assets.srcDir("$projectDir/schemas")
+    testOptions {
+        unitTests { isIncludeAndroidResources = true }
+    }
 }
 
 ksp {

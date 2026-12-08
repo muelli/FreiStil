@@ -7,6 +7,8 @@ import android.security.keystore.KeyProperties
 import androidx.room.Room
 import io.github.muelli.freistil.protocol.identity.Libre3SensorStore
 import io.github.muelli.freistil.store.readings.Libre3ReadingRepository
+import io.github.muelli.freistil.store.notes.Libre3NotesStore
+import io.github.muelli.freistil.store.notes.Libre3RoomNotesStore
 import io.github.muelli.freistil.store.readings.Libre3ReadingsDataWatcher
 import io.github.muelli.freistil.store.readings.Libre3ReadingsDatabase
 import io.github.muelli.freistil.store.readings.Libre3ReadingsExportSource
@@ -107,6 +109,9 @@ object Libre3StoreFactory {
     /** Gives every stored row for the export. Room stays inside this module. */
     fun exportSource(context: Context): Libre3ReadingsExportSource =
         Libre3StoreExportSource(readingsDatabase(context).readings())
+
+    /** Gives the notes of the user. Same database as the readings. Room stays inside this module. */
+    fun notesStore(context: Context): Libre3NotesStore = Libre3RoomNotesStore(readingsDatabase(context).notes())
 
     /** Writes rows in one transaction, for the demo flavour (D73). Room stays inside this module. */
     fun readingsWriter(context: Context): Libre3ReadingsWriter = Libre3ReadingsWriter(readingsDatabase(context))
