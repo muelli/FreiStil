@@ -242,4 +242,23 @@
     <string name="note_save">Save</string>
     <string name="note_delete">Delete</string>
     <string name="note_write_failed">The note could not be saved.</string>
+    <!-- WP47c: reminders. The list and the reminder editor. -->
+    <string name="reminders_title">Reminders</string>
+    <string name="reminders_add">Add reminder</string>
+    <string name="reminders_empty">No reminders yet</string>
+    <string name="reminder_new_title">New reminder</string>
+    <string name="reminder_edit_title">Edit reminder</string>
+    <string name="reminder_label">Label</string>
+    <string name="reminder_once">once</string>
+    <string name="reminder_every_day">every day</string>
+    <string name="reminder_time_days">%1$s, %2$s</string>
+    <string name="reminder_once_hint">Once: it turns off after it fires.</string>
+    <string name="reminder_label_invalid">This label is too long.</string>
+    <string name="reminder_earlier_hour">1 hour earlier</string>
+    <string name="reminder_later_hour">1 hour later</string>
+    <string name="reminder_earlier_minutes">5 minutes earlier</string>
+    <string name="reminder_later_minutes">5 minutes later</string>
+    <string name="reminder_save">Save</string>
+    <string name="reminder_delete">Delete</string>
+    <string name="reminder_write_failed">Could not save the reminder.</string>
 </resources>

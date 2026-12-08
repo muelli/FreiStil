@@ -74,6 +74,7 @@ fun SettingsScreen(
     targetRange: Libre3TargetRange? = null,
     onTargetRange: (Libre3TargetRange) -> Boolean = { true },
     onExportNotes: (() -> Unit)? = null,
+    onReminders: (() -> Unit)? = null,
 ) {
     Surface(modifier = modifier.fillMaxSize()) {
         Column(
@@ -109,6 +110,8 @@ fun SettingsScreen(
             ) {
                 ExportSection(onExportReadings, onExportLog, onShareReadings, onShareLog, onExportNotes)
             }
+            // The reminders sit with the export buttons. Without a handler the button is hidden.
+            onReminders?.let { OutlinedButton(onClick = it) { Text(stringResource(R.string.reminders_title)) } }
             health?.let { HealthSection(it, onHealthWrite, onHealthShowOthers) }
         }
     }

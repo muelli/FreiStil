@@ -81,8 +81,12 @@ import io.github.muelli.freistil.settings.SettingsScreen
 import io.github.muelli.freistil.notes.LogbookScreen
 import io.github.muelli.freistil.notes.Libre3NoteStateSaver
 import io.github.muelli.freistil.notes.NoteEditorScreen
+import io.github.muelli.freistil.reminders.Libre3ReminderStateSaver
+import io.github.muelli.freistil.reminders.RemindersScreen
+import io.github.muelli.freistil.reminders.ReminderEditorScreen
 import io.github.muelli.freistil.store.Libre3StoreFactory
 import io.github.muelli.freistil.store.notes.Libre3Note
+import io.github.muelli.freistil.store.reminders.Libre3Reminder
 import io.github.muelli.freistil.transport.nfc.Libre3NfcReader
 import io.github.muelli.freistil.transport.nfc.Libre3NfcScanGate
 import io.github.muelli.freistil.ui.Libre3GlucoseUnit
@@ -128,7 +132,7 @@ private const val REFRESH_MS = 15_000L
 // Read once a minute.
 private const val SENSOR_REFRESH_MS = 60_000L
 
-private enum class Screen { HOME, SCAN, SETTINGS, IMPORT, STATS, SENSOR, LOGBOOK, NOTE }
+private enum class Screen { HOME, SCAN, SETTINGS, IMPORT, STATS, SENSOR, LOGBOOK, NOTE, REMINDERS, REMINDER }
 
 // One read. A null info means no sensor.
 private class SensorInfoLoad(val info: Libre3SensorInfo?)
@@ -468,6 +472,12 @@ class MainActivity : ComponentActivity() {
         var editing by rememberSaveable(stateSaver = Libre3NoteStateSaver) {
             mutableStateOf<Libre3Note?>(null)
         }
+        // The reminder in the editor. Null means a new reminder.
+        var editingReminder by rememberSaveable(stateSaver = Libre3ReminderStateSaver) {
+            mutableStateOf<Libre3Reminder?>(null)
+        }
+        // Counts the writes. The list reads again.
+        var reminderRevision by remember { mutableIntStateOf(0) }
         // Wide windows show home and statistics side by side (D105).
         val width = Libre3WindowWidth.of(LocalConfiguration.current.screenWidthDp)
         val showPanes = width == Libre3WindowWidth.EXPANDED &&
@@ -513,6 +523,8 @@ class MainActivity : ComponentActivity() {
             screen = when (screen) {
                 Screen.IMPORT -> importFrom
                 Screen.NOTE -> Screen.LOGBOOK
+                Screen.REMINDER -> Screen.REMINDERS
+                Screen.REMINDERS -> Screen.SETTINGS
                 else -> Screen.HOME
             }
         }
@@ -639,6 +651,67 @@ class MainActivity : ComponentActivity() {
                             onBack = back,
                         )
                     }
+                    Screen.REMINDERS -> {
+                        // Read off the main thread. The list reads again after each write.
+                        val reminders by produceState<List<Libre3Reminder>?>(null, reminderRevision) {
+                            value = withContext(Dispatchers.IO) { loadReminders() }
+                        }
+                        reminders?.let { list ->
+                            RemindersScreen(
+                                reminders = list,
+                                onAdd = {
+                                    editingReminder = null
+                                    screen = Screen.REMINDER
+                                },
+                                onOpen = {
+                                    editingReminder = it
+                                    screen = Screen.REMINDER
+                                },
+                                onEnabled = { reminder, on ->
+                                    writeReminder(
+                                        write = {
+                                            remindersStore().update(reminder.copy(enabled = on))
+                                            reminder.id
+                                        },
+                                        done = { reminderRevision++ },
+                                    )
+                                },
+                                onBack = back,
+                            )
+                        }
+                    }
+                    Screen.REMINDER -> ReminderEditorScreen(
+                        reminder = editingReminder,
+                        onSave = { reminder ->
+                            writeReminder(
+                                write = {
+                                    if (reminder.id == 0L) {
+                                        remindersStore().add(reminder)
+                                    } else {
+                                        remindersStore().update(reminder)
+                                        reminder.id
+                                    }
+                                },
+                                done = {
+                                    screen = Screen.REMINDERS
+                                    reminderRevision++
+                                },
+                            )
+                        },
+                        onDelete = { id ->
+                            writeReminder(
+                                write = {
+                                    remindersStore().delete(id)
+                                    id
+                                },
+                                done = {
+                                    screen = Screen.REMINDERS
+                                    reminderRevision++
+                                },
+                            )
+                        },
+                        onBack = back,
+                    )
                     Screen.IMPORT -> ImportScreen(
                         state = importState,
                         onChoose = { filePicker.launch(ZIP_TYPES) },
@@ -756,6 +829,7 @@ class MainActivity : ComponentActivity() {
                             onExportReadings = { exportReadings() },
                             onExportLog = { exportLog() },
                             onExportNotes = { exportNotes() },
+                            onReminders = { screen = Screen.REMINDERS },
                             onShareReadings = { shareReadings() },
                             onShareLog = { shareLog() },
                             health = if (BuildConfig.DEMO) null else healthUi,
@@ -861,6 +935,47 @@ class MainActivity : ComponentActivity() {
                     done()
                 } else {
                     Toast.makeText(this@MainActivity, R.string.note_write_failed, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    // Room forbids the main thread. Call it on a background thread only.
+    private fun remindersStore() = Libre3StoreFactory.remindersStore(applicationContext)
+
+    /** Reads the reminders off the main thread. A failure logs the class name and shows no reminders. */
+    private fun loadReminders(): List<Libre3Reminder> = try {
+        remindersStore().all()
+    } catch (e: Exception) {
+        Libre3Log.i("Reminders load failed: ${e.javaClass.simpleName}")
+        emptyList()
+    }
+
+    // Stops a second reminder write.
+    private var reminderWriting = false
+
+    /**
+     * Runs one reminder write on the reminder executor. The write returns the id of the reminder.
+     * The reminder is planned again after the write. The screen changes only after both work.
+     */
+    private fun writeReminder(write: () -> Long, done: () -> Unit) {
+        if (reminderWriting) return
+        reminderWriting = true
+        Libre3ReminderGraph.executor.execute {
+            val ok = try {
+                val id = write()
+                Libre3ReminderGraph.controller(applicationContext).schedule(id, System.currentTimeMillis())
+                true
+            } catch (e: Exception) {
+                Libre3Log.i("Reminder write failed: ${e.javaClass.simpleName}")
+                false
+            }
+            runOnUiThread {
+                reminderWriting = false
+                if (ok) {
+                    done()
+                } else {
+                    Toast.makeText(this@MainActivity, R.string.reminder_write_failed, Toast.LENGTH_LONG).show()
                 }
             }
         }
