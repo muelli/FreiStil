@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import io.github.muelli.freistil.demo.Libre3DemoRunner
 import io.github.muelli.freistil.export.Libre3CsvExport
 import io.github.muelli.freistil.export.Libre3LogExport
@@ -428,6 +429,10 @@ class MainActivity : ComponentActivity() {
         var refreshTick by remember { mutableIntStateOf(0) }
         // The statistics range survives a rotation. The data is loaded again after one (D87).
         var statsRange by rememberSaveable { mutableStateOf(Libre3StatsRange.DAYS_7) }
+        // Wide windows show home and statistics side by side (D105).
+        val width = Libre3WindowWidth.of(LocalConfiguration.current.screenWidthDp)
+        val showPanes = width == Libre3WindowWidth.EXPANDED &&
+            (screen == Screen.HOME || screen == Screen.STATS)
 
         // Shortcuts work on every screen. Each one runs once, then clears.
         LaunchedEffect(pendingShortcut) {
@@ -447,8 +452,8 @@ class MainActivity : ComponentActivity() {
             pendingShortcut = null
         }
 
-        // The store is read only while the home screen is shown.
-        if (screen == Screen.HOME) {
+        // Read the store for home and its pane.
+        if (screen == Screen.HOME || showPanes) {
             LaunchedEffect(warmup, unit, span, endMs, refreshTick) {
                 while (true) {
                     val window = Libre3GraphWindow(span, endMs)
@@ -479,9 +484,11 @@ class MainActivity : ComponentActivity() {
                 .background(MaterialTheme.colorScheme.background)
                 .safeDrawingPadding(),
         ) {
-            when (screen) {
-                Screen.HOME -> HomeScreen(
+            val home: @Composable (Modifier) -> Unit = { modifier ->
+                HomeScreen(
                     ui,
+                    modifier,
+                    showStatistics = !showPanes,
                     onScan = {
                         openScan()
                         screen = Screen.SCAN
@@ -502,149 +509,196 @@ class MainActivity : ComponentActivity() {
                         )
                     },
                 )
-                Screen.SCAN -> ScanScreen(
-                    scanState,
-                    onBack = back,
-                    onImport = if (Libre3KeyMaterialInstaller.importAvailable) ({
-                        leaveScan()
-                        importFrom = Screen.HOME
-                        openImport()
-                    }) else null,
-                )
-                Screen.STATS -> StatsScreen(
-                    range = statsRange,
-                    // The statistics reload each period and on F5 (D94).
-                    data = rememberRefreshed(statsRange, refreshTick, periodMs = REFRESH_MS) {
-                        // D73: demo rows first, then the widget.
-                        if (BuildConfig.DEMO && demoRunner.tick(System.currentTimeMillis()) > 0) {
-                            Libre3WidgetUpdater.requestUpdate(applicationContext)
+            }
+            val page: @Composable () -> Unit = {
+                when (screen) {
+                    Screen.HOME -> home(Modifier)
+                    Screen.SCAN -> ScanScreen(
+                        scanState,
+                        onBack = back,
+                        onImport = if (Libre3KeyMaterialInstaller.importAvailable) ({
+                            leaveScan()
+                            importFrom = Screen.HOME
+                            openImport()
+                        }) else null,
+                    )
+                    Screen.STATS -> StatisticsPane(
+                        range = statsRange,
+                        onRange = { statsRange = it },
+                        unit = unit,
+                        refreshTick = refreshTick,
+                        showBack = true,
+                        onBack = back,
+                    )
+                    Screen.IMPORT -> ImportScreen(
+                        state = importState,
+                        onChoose = { filePicker.launch(ZIP_TYPES) },
+                        onRestart = { restartApp() },
+                        onBack = back,
+                    )
+                    Screen.SETTINGS -> {
+                        // Read the folder once per visit, not on every redraw.
+                        // D73: the demo has no key material and no Health Connect. Neither is read there.
+                        val keyMaterial = remember {
+                            if (BuildConfig.DEMO) null else Libre3KeyMaterialInstaller.state(this@MainActivity)
                         }
-                        statsModel.load(statsRange)
-                    },
-                    unit = unit,
-                    onRange = { statsRange = it },
-                    onBack = back,
-                )
-                Screen.IMPORT -> ImportScreen(
-                    state = importState,
-                    onChoose = { filePicker.launch(ZIP_TYPES) },
-                    onRestart = { restartApp() },
-                    onBack = back,
-                )
-                Screen.SETTINGS -> {
-                    // Read the folder once per visit, not on every redraw.
-                    // D73: the demo has no key material and no Health Connect. Neither is read there.
-                    val keyMaterial = remember {
-                        if (BuildConfig.DEMO) null else Libre3KeyMaterialInstaller.state(this@MainActivity)
-                    }
-                    // Check Health Connect once per visit, not on every redraw.
-                    val healthAvailability = remember {
-                        if (BuildConfig.DEMO) {
-                            Libre3HealthAvailability.NOT_AVAILABLE
-                        } else {
-                            Libre3HealthConnectClient.availability(this@MainActivity)
+                        // Check Health Connect once per visit, not on every redraw.
+                        val healthAvailability = remember {
+                            if (BuildConfig.DEMO) {
+                                Libre3HealthAvailability.NOT_AVAILABLE
+                            } else {
+                                Libre3HealthConnectClient.availability(this@MainActivity)
+                            }
                         }
-                    }
-                    LaunchedEffect(healthAvailability) { refreshHealthUi(healthAvailability) }
-                    // The demo has no sensor store. Its settings hide the account ID section (D73).
-                    val accountStore = remember {
-                        if (BuildConfig.DEMO) null else Libre3StoreFactory.sensorStore(applicationContext)
-                    }
-                    // Read the stored account ID once per visit. It is never logged.
-                    val accountId = remember { accountStore?.let { it.accountId() ?: "" } }
-                    // The demo has no alarms (D73). The stored set is read once per visit.
-                    val alarmSettings = remember {
-                        if (BuildConfig.DEMO) null else Libre3AlarmSettings(applicationContext)
-                    }
-                    var alarmConfig by remember { mutableStateOf(alarmSettings?.config) }
-                    // The demo plays the alarm sounds on request (D81). The main app has no test.
-                    val alarmSounds = remember {
-                        if (BuildConfig.DEMO) Libre3AlarmTestSounds.forApp(applicationContext) else null
-                    }
-                    // A test sound stops when the settings screen leaves. Back does not leave it on.
-                    DisposableEffect(alarmSounds) {
-                        onDispose { alarmSounds?.play(Libre3AlarmTestSound.STOP) }
-                    }
-                    // The demo never sends readings to other apps (D73). Its section stays hidden.
-                    val broadcastSettings = remember {
-                        if (BuildConfig.DEMO) null else Libre3BroadcastSettings(applicationContext)
-                    }
-                    // The apps are read once per visit. The choice is saved at each change.
-                    var broadcast by remember {
-                        mutableStateOf(
-                            broadcastSettings?.let {
-                                val apps = Libre3BroadcastReceivers.installed(this@MainActivity)
-                                Libre3BroadcastChoice(it.enabled, apps, it.packages)
+                        LaunchedEffect(healthAvailability) { refreshHealthUi(healthAvailability) }
+                        // The demo has no sensor store. Its settings hide the account ID section (D73).
+                        val accountStore = remember {
+                            if (BuildConfig.DEMO) null else Libre3StoreFactory.sensorStore(applicationContext)
+                        }
+                        // Read the stored account ID once per visit. It is never logged.
+                        val accountId = remember { accountStore?.let { it.accountId() ?: "" } }
+                        // The demo has no alarms (D73). The stored set is read once per visit.
+                        val alarmSettings = remember {
+                            if (BuildConfig.DEMO) null else Libre3AlarmSettings(applicationContext)
+                        }
+                        var alarmConfig by remember { mutableStateOf(alarmSettings?.config) }
+                        // The demo plays the alarm sounds on request (D81). The main app has no test.
+                        val alarmSounds = remember {
+                            if (BuildConfig.DEMO) Libre3AlarmTestSounds.forApp(applicationContext) else null
+                        }
+                        // A test sound stops when the settings screen leaves. Back does not leave it on.
+                        DisposableEffect(alarmSounds) {
+                            onDispose { alarmSounds?.play(Libre3AlarmTestSound.STOP) }
+                        }
+                        // The demo never sends readings to other apps (D73). Its section stays hidden.
+                        val broadcastSettings = remember {
+                            if (BuildConfig.DEMO) null else Libre3BroadcastSettings(applicationContext)
+                        }
+                        // The apps are read once per visit. The choice is saved at each change.
+                        var broadcast by remember {
+                            mutableStateOf(
+                                broadcastSettings?.let {
+                                    val apps = Libre3BroadcastReceivers.installed(this@MainActivity)
+                                    Libre3BroadcastChoice(it.enabled, apps, it.packages)
+                                },
+                            )
+                        }
+                        SettingsScreen(
+                            broadcast = broadcast,
+                            onBroadcast = { next ->
+                                broadcastSettings?.let {
+                                    it.enabled = next.enabled
+                                    it.packages = next.chosen
+                                }
+                                broadcast = next
+                            },
+                            alarms = alarmConfig,
+                            onAlarms = { next ->
+                                val saved = alarmSettings?.save(next) == true
+                                if (saved) {
+                                    alarmConfig = next
+                                    Libre3Log.i("Alarm settings saved")
+                                    Libre3AlarmGraph.requestCheck(applicationContext)
+                                }
+                                saved
+                            },
+                            unit = unit,
+                            logLevel = logLevel,
+                            accountId = accountId,
+                            onAccountId = { text ->
+                                val saved = accountStore?.setAccountId(text) == true
+                                if (saved) Libre3Log.i(if (text.isNullOrBlank()) "Account ID cleared" else "Account ID set")
+                                saved
+                            },
+                            onUnit = {
+                                settings.unit = it
+                                // The widget shows the unit too. Redraw it after the new unit is saved.
+                                Libre3WidgetUpdater.requestUpdate(this@MainActivity)
+                                unit = it
+                            },
+                            onLogLevel = {
+                                settings.logLevel = it
+                                Libre3Log.minLevel = it
+                                logLevel = it
+                            },
+                            onBack = { screen = Screen.HOME },
+                            onTestSound = alarmSounds?.let { sounds ->
+                                { sound: Libre3AlarmTestSound ->
+                                    Libre3Log.i("Alarm sound test ${sound.name}")
+                                    sounds.play(sound)
+                                }
+                            },
+                            keyMaterial = keyMaterial,
+                            onImport = if (!BuildConfig.DEMO && Libre3KeyMaterialInstaller.importAvailable) ({
+                                importFrom = Screen.SETTINGS
+                                openImport()
+                            }) else null,
+                            onExportReadings = { exportReadings() },
+                            onExportLog = { exportLog() },
+                            onShareReadings = { shareReadings() },
+                            onShareLog = { shareLog() },
+                            health = if (BuildConfig.DEMO) null else healthUi,
+                            onHealthWrite = {
+                                healthSwitches.onWrite(it)
+                                refreshHealthUi(healthAvailability)
+                            },
+                            onHealthShowOthers = {
+                                healthSwitches.onShowOthers(it)
+                                refreshHealthUi(healthAvailability)
                             },
                         )
                     }
-                    SettingsScreen(
-                        broadcast = broadcast,
-                        onBroadcast = { next ->
-                            broadcastSettings?.let {
-                                it.enabled = next.enabled
-                                it.packages = next.chosen
-                            }
-                            broadcast = next
-                        },
-                        alarms = alarmConfig,
-                        onAlarms = { next ->
-                            val saved = alarmSettings?.save(next) == true
-                            if (saved) {
-                                alarmConfig = next
-                                Libre3Log.i("Alarm settings saved")
-                                Libre3AlarmGraph.requestCheck(applicationContext)
-                            }
-                            saved
-                        },
-                        unit = unit,
-                        logLevel = logLevel,
-                        accountId = accountId,
-                        onAccountId = { text ->
-                            val saved = accountStore?.setAccountId(text) == true
-                            if (saved) Libre3Log.i(if (text.isNullOrBlank()) "Account ID cleared" else "Account ID set")
-                            saved
-                        },
-                        onUnit = {
-                            settings.unit = it
-                            // The widget shows the unit too. Redraw it after the new unit is saved.
-                            Libre3WidgetUpdater.requestUpdate(this@MainActivity)
-                            unit = it
-                        },
-                        onLogLevel = {
-                            settings.logLevel = it
-                            Libre3Log.minLevel = it
-                            logLevel = it
-                        },
-                        onBack = { screen = Screen.HOME },
-                        onTestSound = alarmSounds?.let { sounds ->
-                            { sound: Libre3AlarmTestSound ->
-                                Libre3Log.i("Alarm sound test ${sound.name}")
-                                sounds.play(sound)
-                            }
-                        },
-                        keyMaterial = keyMaterial,
-                        onImport = if (!BuildConfig.DEMO && Libre3KeyMaterialInstaller.importAvailable) ({
-                            importFrom = Screen.SETTINGS
-                            openImport()
-                        }) else null,
-                        onExportReadings = { exportReadings() },
-                        onExportLog = { exportLog() },
-                        onShareReadings = { shareReadings() },
-                        onShareLog = { shareLog() },
-                        health = if (BuildConfig.DEMO) null else healthUi,
-                        onHealthWrite = {
-                            healthSwitches.onWrite(it)
-                            refreshHealthUi(healthAvailability)
-                        },
-                        onHealthShowOthers = {
-                            healthSwitches.onShowOthers(it)
-                            refreshHealthUi(healthAvailability)
-                        },
-                    )
                 }
             }
+            when {
+                showPanes -> TwoPane(
+                    start = { home(it) },
+                    end = {
+                        StatisticsPane(
+                            range = statsRange,
+                            onRange = { statsRange = it },
+                            unit = unit,
+                            refreshTick = refreshTick,
+                            showBack = false,
+                            onBack = back,
+                            modifier = it,
+                        )
+                    },
+                )
+                screen == Screen.HOME -> home(Modifier)
+                width == Libre3WindowWidth.COMPACT -> page()
+                else -> ReadableWidth(page)
+            }
         }
+    }
+
+    // Statistics for the screen or a pane.
+    @Composable
+    private fun StatisticsPane(
+        range: Libre3StatsRange,
+        onRange: (Libre3StatsRange) -> Unit,
+        unit: Libre3GlucoseUnit,
+        refreshTick: Int,
+        showBack: Boolean,
+        onBack: () -> Unit,
+        modifier: Modifier = Modifier,
+    ) {
+        StatsScreen(
+            range = range,
+            // Reloads each period and on F5 (D94).
+            data = rememberRefreshed(range, refreshTick, periodMs = REFRESH_MS) {
+                // D73: demo rows first, then the widget.
+                if (BuildConfig.DEMO && demoRunner.tick(System.currentTimeMillis()) > 0) {
+                    Libre3WidgetUpdater.requestUpdate(applicationContext)
+                }
+                statsModel.load(range)
+            },
+            unit = unit,
+            onRange = onRange,
+            onBack = onBack,
+            modifier = modifier,
+            showBack = showBack,
+        )
     }
 
     // Copies the saved switches and the availability into the settings state.

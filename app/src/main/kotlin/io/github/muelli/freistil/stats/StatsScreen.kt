@@ -58,6 +58,8 @@ fun StatsScreen(
     onRange: (Libre3StatsRange) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    // Off in the desktop panes.
+    showBack: Boolean = true,
 ) {
     // The configuration locale is observed. Locale.getDefault() is not.
     val locale = LocalConfiguration.current.locales[0]
@@ -66,7 +68,7 @@ fun StatsScreen(
             modifier = Modifier.fillMaxSize().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            TopRow(onBack)
+            TopRow(onBack, showBack)
             RangeChips(range, onRange)
             Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
                 when {
@@ -83,11 +85,13 @@ fun StatsScreen(
 }
 
 @Composable
-private fun TopRow(onBack: () -> Unit) {
+private fun TopRow(onBack: () -> Unit, showBack: Boolean) {
     val back = stringResource(R.string.back)
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = back }) {
-            Text("←", style = MaterialTheme.typography.titleLarge)
+        if (showBack) {
+            IconButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = back }) {
+                Text("←", style = MaterialTheme.typography.titleLarge)
+            }
         }
         Text(stringResource(R.string.stats_title), style = MaterialTheme.typography.titleLarge)
     }

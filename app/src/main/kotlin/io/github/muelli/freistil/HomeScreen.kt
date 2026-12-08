@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -50,6 +51,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
@@ -78,6 +80,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private const val HOUR_MS = 3_600_000L
@@ -96,12 +99,14 @@ fun HomeScreen(
     onWindow: (Libre3GraphWindow) -> Unit = {},
     // D73: the demo shows a banner and no scan button.
     demo: Boolean = false,
+    // Off beside the statistics pane.
+    showStatistics: Boolean = true,
 ) {
     // Null hides every scan button.
     val scan: (() -> Unit)? = onScan.takeUnless { demo }
     Surface(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-            TopRow(onStatistics, onSettings)
+            TopRow(onStatistics, onSettings, showStatistics)
             if (demo) DemoBanner()
             Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
                 if (ui.hasSensor) {
@@ -121,7 +126,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun TopRow(onStatistics: () -> Unit, onSettings: () -> Unit) {
+private fun TopRow(onStatistics: () -> Unit, onSettings: () -> Unit, showStatistics: Boolean) {
     val statistics = stringResource(R.string.home_statistics)
     val settings = stringResource(R.string.home_settings)
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -130,8 +135,10 @@ private fun TopRow(onStatistics: () -> Unit, onSettings: () -> Unit) {
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.weight(1f),
         )
-        IconButton(onClick = onStatistics, modifier = Modifier.semantics { contentDescription = statistics }) {
-            Text("∑", style = MaterialTheme.typography.titleLarge)
+        if (showStatistics) {
+            IconButton(onClick = onStatistics, modifier = Modifier.semantics { contentDescription = statistics }) {
+                Text("∑", style = MaterialTheme.typography.titleLarge)
+            }
         }
         IconButton(onClick = onSettings, modifier = Modifier.semantics { contentDescription = settings }) {
             Text("⚙", style = MaterialTheme.typography.titleLarge)
@@ -175,15 +182,16 @@ private fun NoSensorLayout(onScan: (() -> Unit)?) {
 private fun WideLayout(ui: Libre3HomeUi, onScan: (() -> Unit)?, onWindow: (Libre3GraphWindow) -> Unit) {
     Column(modifier = Modifier.fillMaxSize()) {
         Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
+            // The value takes its own width, so it fits a narrow pane.
             Column(
-                modifier = Modifier.weight(1f).fillMaxHeight(),
+                modifier = Modifier.widthIn(max = 320.dp).fillMaxHeight().padding(end = 16.dp),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 ValueBlock(ui)
                 StatusBlock(ui)
             }
-            GraphPanel(ui, onWindow, wide = true, modifier = Modifier.weight(2f).fillMaxHeight())
+            GraphPanel(ui, onWindow, wide = true, modifier = Modifier.weight(1f).fillMaxHeight())
         }
         if (onScan != null) {
             Spacer(modifier = Modifier.height(8.dp))
@@ -222,7 +230,7 @@ private fun ValueBlock(ui: Libre3HomeUi) {
                 value,
                 style = MaterialTheme.typography.displayLarge.copy(fontSize = 96.sp, lineHeight = 104.sp),
             )
-            Text(Libre3GlucoseFormat.label(ui.unit), style = MaterialTheme.typography.titleMedium)
+            Text(Libre3GlucoseFormat.label(ui.unit), style = MaterialTheme.typography.titleMedium, softWrap = false)
             ui.trend?.let { TrendGlyph(it) }
         }
     } else {
@@ -406,11 +414,12 @@ private fun GlucoseGraph(
     val currentSelected by rememberUpdatedState(selected)
     val currentOnWindow by rememberUpdatedState(onWindow)
 
-    fun pointAt(x: Float): Libre3GraphPoint? {
+    fun timeAtX(x: Float): Long {
         val plotWidth = canvasWidth - leftPx - insetPx
-        val time = Libre3GraphGeometry.timeAt(x - leftPx, plotWidth, currentUi.graphFromMs, currentUi.graphToMs)
-        return Libre3GraphGeometry.nearest(currentUi.graph, time)
+        return Libre3GraphGeometry.timeAt(x - leftPx, plotWidth, currentUi.graphFromMs, currentUi.graphToMs)
     }
+
+    fun pointAt(x: Float): Libre3GraphPoint? = Libre3GraphGeometry.nearest(currentUi.graph, timeAtX(x))
 
     fun move(forward: Boolean) {
         val u = currentUi
@@ -424,6 +433,26 @@ private fun GlucoseGraph(
         } else {
             onSelect(next)
         }
+    }
+
+    fun zoomAt(zoomIn: Boolean, centreMs: Long) {
+        val u = currentUi
+        val next = Libre3GraphGeometry.zoom(currentWindow, zoomIn, centreMs, u.nowMs, u.oldestMs)
+        if (next != currentWindow) currentOnWindow(next)
+    }
+
+    fun zoomByKey(zoomIn: Boolean) {
+        // Zoom at the selected point, or at the middle.
+        val end = currentWindow.endMs ?: currentUi.nowMs
+        zoomAt(zoomIn, currentSelected?.timestampMs ?: (end - currentWindow.span.ms / 2))
+    }
+
+    fun panByWheel(dx: Float) {
+        val u = currentUi
+        // One step is one twelfth of the span. Pan takes back-in-time as positive.
+        val back = (-dx.toDouble() * currentWindow.span.ms / 12).toLong()
+        val moved = Libre3GraphGeometry.pan(currentWindow, back, u.nowMs, u.oldestMs)
+        if (moved != currentWindow) currentOnWindow(moved)
     }
 
     Canvas(
@@ -441,6 +470,14 @@ private fun GlucoseGraph(
                     }
                     Key.DirectionRight -> {
                         move(forward = true)
+                        true
+                    }
+                    Key.Minus, Key.NumPadSubtract -> {
+                        zoomByKey(zoomIn = false)
+                        true
+                    }
+                    Key.Equals, Key.Plus, Key.NumPadAdd -> {
+                        zoomByKey(zoomIn = true)
                         true
                     }
                     else -> false
@@ -517,6 +554,27 @@ private fun GlucoseGraph(
                         // Only the mouse hovers. Touch moves belong to the drag.
                         val hover = event.type == PointerEventType.Move || event.type == PointerEventType.Enter
                         if (hover && change.type == PointerType.Mouse) onSelect(pointAt(change.position.x))
+                    }
+                }
+            }
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        if (event.type != PointerEventType.Scroll) continue
+                        val change = event.changes.first()
+                        val delta = change.scrollDelta
+                        // Ctrl zooms. Wheel up zooms in.
+                        if (event.keyboardModifiers.isCtrlPressed) {
+                            if (delta.y != 0f) {
+                                zoomAt(delta.y < 0f, timeAtX(change.position.x))
+                                event.changes.forEach { it.consume() }
+                            }
+                        } else if (abs(delta.x) > abs(delta.y)) {
+                            // Mostly vertical: the page scrolls.
+                            panByWheel(delta.x)
+                            event.changes.forEach { it.consume() }
+                        }
                     }
                 }
             }

@@ -36,14 +36,21 @@
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <!-- D105: a window resize does not restart the activity. Compose lays out again. -->
         <activity
             android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
             android:exported="true"
             android:resizeableActivity="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <layout
+                android:defaultWidth="960dp"
+                android:defaultHeight="720dp"
+                android:minWidth="360dp"
+                android:minHeight="480dp" />
         </activity>
         <!-- Health Connect opens this screen for the permission rationale.
              Ported from xDrip@bc85cfc app/src/main/AndroidManifest.xml:129-150. -->
