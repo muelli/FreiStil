@@ -76,7 +76,11 @@ import io.github.muelli.freistil.service.Libre3SensorService
 import io.github.muelli.freistil.settings.Libre3HealthUi
 import io.github.muelli.freistil.settings.Libre3Settings
 import io.github.muelli.freistil.settings.SettingsScreen
+import io.github.muelli.freistil.notes.LogbookScreen
+import io.github.muelli.freistil.notes.Libre3NoteStateSaver
+import io.github.muelli.freistil.notes.NoteEditorScreen
 import io.github.muelli.freistil.store.Libre3StoreFactory
+import io.github.muelli.freistil.store.notes.Libre3Note
 import io.github.muelli.freistil.transport.nfc.Libre3NfcReader
 import io.github.muelli.freistil.transport.nfc.Libre3NfcScanGate
 import io.github.muelli.freistil.ui.Libre3GlucoseUnit
@@ -122,7 +126,7 @@ private const val REFRESH_MS = 15_000L
 // Read once a minute.
 private const val SENSOR_REFRESH_MS = 60_000L
 
-private enum class Screen { HOME, SCAN, SETTINGS, IMPORT, STATS, SENSOR }
+private enum class Screen { HOME, SCAN, SETTINGS, IMPORT, STATS, SENSOR, LOGBOOK, NOTE }
 
 // One read. A null info means no sensor.
 private class SensorInfoLoad(val info: Libre3SensorInfo?)
@@ -438,6 +442,10 @@ class MainActivity : ComponentActivity() {
         var refreshTick by remember { mutableIntStateOf(0) }
         // The statistics range survives a rotation. The data is loaded again after one (D87).
         var statsRange by rememberSaveable { mutableStateOf(Libre3StatsRange.DAYS_7) }
+        // The note in the editor. Null means a new note.
+        var editing by rememberSaveable(stateSaver = Libre3NoteStateSaver) {
+            mutableStateOf<Libre3Note?>(null)
+        }
         // Wide windows show home and statistics side by side (D105).
         val width = Libre3WindowWidth.of(LocalConfiguration.current.screenWidthDp)
         val showPanes = width == Libre3WindowWidth.EXPANDED &&
@@ -480,7 +488,11 @@ class MainActivity : ComponentActivity() {
 
         val back: () -> Unit = {
             if (screen == Screen.SCAN) leaveScan()
-            screen = if (screen == Screen.IMPORT) importFrom else Screen.HOME
+            screen = when (screen) {
+                Screen.IMPORT -> importFrom
+                Screen.NOTE -> Screen.LOGBOOK
+                else -> Screen.HOME
+            }
         }
         // On the home screen the system handles back.
         BackHandler(enabled = screen != Screen.HOME) { back() }
@@ -505,6 +517,7 @@ class MainActivity : ComponentActivity() {
                     onSettings = { screen = Screen.SETTINGS },
                     onStatistics = { screen = Screen.STATS },
                     onSensorInfo = { screen = Screen.SENSOR },
+                    onLogbook = { screen = Screen.LOGBOOK },
                     demo = BuildConfig.DEMO,
                     // The copy shows the new window at once. The store answers later.
                     onWindow = {
@@ -556,6 +569,53 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         loaded?.let { SensorInfoScreen(it.info, nowMs, onBack = back) }
+                    }
+                    Screen.LOGBOOK -> {
+                        // Read off the main thread.
+                        val notes by produceState<List<Libre3Note>?>(null) {
+                            value = withContext(Dispatchers.IO) { loadNotes() }
+                        }
+                        notes?.let { list ->
+                            LogbookScreen(
+                                notes = list,
+                                onAdd = {
+                                    editing = null
+                                    screen = Screen.NOTE
+                                },
+                                onOpen = {
+                                    editing = it
+                                    screen = Screen.NOTE
+                                },
+                                onBack = back,
+                            )
+                        }
+                    }
+                    Screen.NOTE -> {
+                        // The clock is read when the editor opens.
+                        val now = remember { System.currentTimeMillis() }
+                        NoteEditorScreen(
+                            note = editing,
+                            nowMs = now,
+                            onSave = { note ->
+                                writeNote(
+                                    write = {
+                                        if (note.id == 0L) {
+                                            notesStore().add(note)
+                                        } else {
+                                            notesStore().update(note)
+                                        }
+                                    },
+                                    done = { screen = Screen.LOGBOOK },
+                                )
+                            },
+                            onDelete = { id ->
+                                writeNote(
+                                    write = { notesStore().delete(id) },
+                                    done = { screen = Screen.LOGBOOK },
+                                )
+                            },
+                            onBack = back,
+                        )
                     }
                     Screen.IMPORT -> ImportScreen(
                         state = importState,
@@ -744,6 +804,43 @@ class MainActivity : ComponentActivity() {
         if (BuildConfig.DEMO) return null
         return runCatching { Libre3StoreFactory.sensorStore(applicationContext).loadIdentity() }
             .getOrNull()?.let { Libre3SensorInfo.from(it) }
+    }
+
+    // The notes store is the same in the demo and the main app.
+    private fun notesStore() = Libre3StoreFactory.notesStore(applicationContext)
+
+    /** Reads the notes off the main thread. A failure logs the class name and shows no notes. */
+    private fun loadNotes(): List<Libre3Note> = try {
+        notesStore().all()
+    } catch (e: Exception) {
+        Libre3Log.i("Notes load failed: ${e.javaClass.simpleName}")
+        emptyList()
+    }
+
+    // Stops a second save.
+    private var noteWriting = false
+
+    /** Runs one note write off the main thread. The screen changes only after the write works. */
+    private fun writeNote(write: () -> Unit, done: () -> Unit) {
+        if (noteWriting) return
+        noteWriting = true
+        lifecycleScope.launch(Dispatchers.IO) {
+            val ok = try {
+                write()
+                true
+            } catch (e: Exception) {
+                Libre3Log.i("Note write failed: ${e.javaClass.simpleName}")
+                false
+            }
+            withContext(Dispatchers.Main) {
+                noteWriting = false
+                if (ok) {
+                    done()
+                } else {
+                    Toast.makeText(this@MainActivity, R.string.note_write_failed, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
     }
 
     // Copies the saved switches and the availability into the settings state.

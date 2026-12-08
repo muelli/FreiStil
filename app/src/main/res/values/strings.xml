@@ -201,4 +201,31 @@
     <string name="stats_agp_title">Glucose by time of day</string>
     <string name="stats_agp_10_90">10 to 90 %</string>
     <string name="stats_agp_25_75">25 to 75 %</string>
+    <!-- WP45b: notes. The logbook list and the note editor. -->
+    <string name="home_logbook">Logbook</string>
+    <string name="logbook_title">Logbook</string>
+    <string name="logbook_add">Add note</string>
+    <string name="logbook_empty">No notes yet</string>
+    <string name="note_new_title">New note</string>
+    <string name="note_edit_title">Edit note</string>
+    <string name="note_kind_food">Food</string>
+    <string name="note_kind_rapid">Rapid insulin</string>
+    <string name="note_kind_long">Long insulin</string>
+    <string name="note_kind_exercise">Exercise</string>
+    <string name="note_kind_note">Note</string>
+    <string name="note_amount_food">Carbohydrate (g)</string>
+    <string name="note_amount_insulin">Insulin (U)</string>
+    <string name="note_amount_minutes">Duration (min)</string>
+    <string name="note_amount_invalid">This amount is not valid.</string>
+    <string name="note_unit_grams">g</string>
+    <string name="note_unit_units">U</string>
+    <string name="note_unit_minutes">min</string>
+    <string name="note_row_amount">%1$s: %2$s %3$s</string>
+    <string name="note_text">Text</string>
+    <string name="note_time_line">%1$s, %2$s</string>
+    <string name="note_earlier">15 minutes earlier</string>
+    <string name="note_later">15 minutes later</string>
+    <string name="note_save">Save</string>
+    <string name="note_delete">Delete</string>
+    <string name="note_write_failed">The note could not be saved.</string>
 </resources>

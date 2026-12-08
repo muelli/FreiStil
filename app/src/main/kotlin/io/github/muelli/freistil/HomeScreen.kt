@@ -99,6 +99,8 @@ fun HomeScreen(
     onStatistics: () -> Unit = {},
     // Opens the sensor details.
     onSensorInfo: () -> Unit = {},
+    // Opens the logbook.
+    onLogbook: () -> Unit = {},
     onWindow: (Libre3GraphWindow) -> Unit = {},
     // D73: the demo shows a banner and no scan button.
     demo: Boolean = false,
@@ -109,7 +111,7 @@ fun HomeScreen(
     val scan: (() -> Unit)? = onScan.takeUnless { demo }
     Surface(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-            TopRow(onSensorInfo, onStatistics, onSettings, showStatistics, ui.hasSensor)
+            TopRow(onLogbook, onSensorInfo, onStatistics, onSettings, showStatistics, ui.hasSensor)
             if (demo) DemoBanner()
             Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
                 if (ui.hasSensor) {
@@ -130,12 +132,14 @@ fun HomeScreen(
 
 @Composable
 private fun TopRow(
+    onLogbook: () -> Unit,
     onSensorInfo: () -> Unit,
     onStatistics: () -> Unit,
     onSettings: () -> Unit,
     showStatistics: Boolean,
     showSensorInfo: Boolean,
 ) {
+    val logbook = stringResource(R.string.home_logbook)
     val sensorInfo = stringResource(R.string.home_sensor_info)
     val statistics = stringResource(R.string.home_statistics)
     val settings = stringResource(R.string.home_settings)
@@ -145,6 +149,9 @@ private fun TopRow(
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.weight(1f),
         )
+        IconButton(onClick = onLogbook, modifier = Modifier.semantics { contentDescription = logbook }) {
+            Text("✎", style = MaterialTheme.typography.titleLarge)
+        }
         if (showSensorInfo) {
             IconButton(onClick = onSensorInfo, modifier = Modifier.semantics { contentDescription = sensorInfo }) {
                 Text("ⓘ", style = MaterialTheme.typography.titleLarge)
