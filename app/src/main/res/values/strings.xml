@@ -21,6 +21,19 @@
     <string name="reading_age_hours">%1$d h ago</string>
     <string name="reading_none">No reading yet</string>
     <string name="warmup_remaining">%1$d min left</string>
+    <string name="sensor_ended">Sensor has ended</string>
+    <plurals name="sensor_ends_days">
+        <item quantity="one">Sensor ends in %1$d day</item>
+        <item quantity="other">Sensor ends in %1$d days</item>
+    </plurals>
+    <plurals name="sensor_ends_hours">
+        <item quantity="one">Sensor ends in %1$d hour</item>
+        <item quantity="other">Sensor ends in %1$d hours</item>
+    </plurals>
+    <plurals name="sensor_ends_minutes">
+        <item quantity="one">Sensor ends in %1$d minute</item>
+        <item quantity="other">Sensor ends in %1$d minutes</item>
+    </plurals>
     <string name="trend_falling_quickly">Falling quickly</string>
     <string name="trend_falling">Falling</string>
     <string name="trend_stable">Stable</string>
@@ -131,6 +144,12 @@
     <string name="alarm_title_signal_loss">No sensor signal</string>
     <string name="alarm_text_signal_loss">No new reading from the sensor.</string>
     <string name="alarm_snooze">Snooze</string>
+    <string name="sensor_end_channel">Sensor end</string>
+    <string name="sensor_end_title_24h">Sensor ends in 24 hours</string>
+    <string name="sensor_end_title_2h">Sensor ends in 2 hours</string>
+    <string name="sensor_end_title_ended">Sensor has ended</string>
+    <string name="sensor_end_text_ready">Have a new sensor ready.</string>
+    <string name="sensor_end_text_apply">Apply and scan a new sensor.</string>
     <!-- D87 -->
     <string name="home_statistics">Statistics</string>
     <string name="stats_title">Statistics</string>

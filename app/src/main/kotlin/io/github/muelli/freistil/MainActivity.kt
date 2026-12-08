@@ -84,6 +84,7 @@ import io.github.muelli.freistil.ui.Libre3GraphSpan
 import io.github.muelli.freistil.ui.Libre3GraphWindow
 import io.github.muelli.freistil.ui.Libre3HomeModel
 import io.github.muelli.freistil.ui.Libre3HomeUi
+import io.github.muelli.freistil.ui.Libre3SensorLife
 import io.github.muelli.freistil.ui.rememberRefreshed
 import io.github.muelli.freistil.widget.Libre3WidgetUpdater
 import androidx.lifecycle.lifecycleScope
@@ -264,6 +265,12 @@ class MainActivity : ComponentActivity() {
             unit = { settings.unit },
             locale = { Locale.getDefault() },
             others = others,
+            // A Keystore error hides the line. The screen stays up.
+            sensorEndsAtMs = {
+                runCatching {
+                    Libre3StoreFactory.sensorStore(applicationContext).loadIdentity()
+                }.getOrNull()?.let { Libre3SensorLife.endsAtMs(it.activatedAtMs, it.wearDurationMinutes) }
+            },
         )
     }
 

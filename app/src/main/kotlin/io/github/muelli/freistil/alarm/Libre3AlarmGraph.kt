@@ -4,7 +4,9 @@ package io.github.muelli.freistil.alarm
 
 import android.content.Context
 import io.github.muelli.freistil.settings.Libre3Settings
+import io.github.muelli.freistil.protocol.Libre3Log
 import io.github.muelli.freistil.store.Libre3StoreFactory
+import io.github.muelli.freistil.ui.Libre3SensorLife
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 
@@ -16,7 +18,16 @@ object Libre3AlarmGraph {
     }
 
     private val realActions = object : Actions {
-        override fun check(context: Context, nowMs: Long) = controller(context).check(nowMs)
+        // Reminder errors must not stop the alarm check.
+        override fun check(context: Context, nowMs: Long) {
+            controller(context).check(nowMs)
+            try {
+                sensorEndReminder(context).check(nowMs)
+            } catch (e: Exception) {
+                Libre3Log.w("Sensor end reminder failed")
+            }
+        }
+
         override fun snooze(context: Context, nowMs: Long) = controller(context).snooze(nowMs)
     }
 
@@ -40,6 +51,25 @@ object Libre3AlarmGraph {
     @Synchronized
     fun controller(context: Context): Libre3AlarmController =
         instance ?: build(context.applicationContext).also { instance = it }
+
+    private var sensorEnd: Libre3SensorEndReminder? = null
+
+    @Synchronized
+    private fun sensorEndReminder(context: Context): Libre3SensorEndReminder =
+        sensorEnd ?: buildSensorEnd(context.applicationContext).also { sensorEnd = it }
+
+    private fun buildSensorEnd(app: Context): Libre3SensorEndReminder {
+        val notifier = Libre3SensorEndNotifierAndroid(app)
+        return Libre3SensorEndReminder(
+            endsAt = {
+                Libre3StoreFactory.sensorStore(app).loadIdentity()?.let {
+                    Libre3SensorLife.endsAtMs(it.activatedAtMs, it.wearDurationMinutes)
+                }
+            },
+            store = Libre3SensorEndPrefsStore(app),
+            notify = notifier::show,
+        )
+    }
 
     private fun build(app: Context): Libre3AlarmController = Libre3AlarmController(
         config = { Libre3AlarmSettings(app).config },

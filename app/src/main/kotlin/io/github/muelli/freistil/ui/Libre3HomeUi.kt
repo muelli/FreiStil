@@ -61,4 +61,6 @@ data class Libre3HomeUi(
     val nowMs: Long = graphToMs,
     /** Glucose that other apps wrote to Health Connect, in the window, oldest first (D57). */
     val otherGraph: List<Libre3GraphPoint> = emptyList(),
+    /** Whole minutes until the sensor ends, rounded up. Null when the end is not known. */
+    val sensorRemainingMinutes: Int? = null,
 )

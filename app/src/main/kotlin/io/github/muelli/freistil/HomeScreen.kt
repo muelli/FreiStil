@@ -54,6 +54,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -264,7 +265,19 @@ private fun StatusBlock(ui: Libre3HomeUi) {
         ui.warmupRemainingMinutes?.let {
             Text(stringResource(R.string.warmup_remaining, it), style = MaterialTheme.typography.bodyLarge)
         }
+        ui.sensorRemainingMinutes?.let {
+            Text(sensorEndText(it), style = MaterialTheme.typography.bodyLarge)
+        }
     }
+}
+
+@Composable
+// Shows the largest whole unit.
+private fun sensorEndText(minutes: Int): String = when {
+    minutes <= 0 -> stringResource(R.string.sensor_ended)
+    minutes >= 1440 -> (minutes / 1440).let { pluralStringResource(R.plurals.sensor_ends_days, it, it) }
+    minutes >= 60 -> (minutes / 60).let { pluralStringResource(R.plurals.sensor_ends_hours, it, it) }
+    else -> pluralStringResource(R.plurals.sensor_ends_minutes, minutes, minutes)
 }
 
 @Composable
