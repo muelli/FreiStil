@@ -31,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -48,8 +49,18 @@ import io.github.muelli.freistil.ui.Libre3GlucoseUnit
 import java.math.RoundingMode
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.util.Locale
+import kotlin.math.max
 import kotlin.math.roundToInt
+
+// Scale in mg/dL (WP46a).
+private const val DAILY_MIN_MGDL = 40.0
+private const val DAILY_TOP_MGDL = 300.0
+private const val DAILY_HEADROOM_MGDL = 20.0
+private const val HOUR_MS = 3_600_000L
 
 @Composable
 fun StatsScreen(
@@ -158,6 +169,62 @@ private fun Values(data: Libre3StatsData, unit: Libre3GlucoseUnit, locale: Local
         ValueRow(stringResource(R.string.stats_tight), percent(data.tightRangePercent, locale))
         if (data.hourlyPercentiles.isNotEmpty()) {
             AgpChart(data, unit, locale)
+        }
+        if (data.days.isNotEmpty()) {
+            DailyGraphs(data, locale)
+        }
+    }
+}
+
+@Composable
+private fun DailyGraphs(data: Libre3StatsData, locale: Locale) {
+    // One graph per local day, newest first. A day without points shows a text (D109).
+    val dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
+    Text(stringResource(R.string.stats_daily_title), style = MaterialTheme.typography.titleSmall)
+    data.days.forEach { day ->
+        Text(dateFormat.format(day.date), style = MaterialTheme.typography.labelLarge)
+        if (day.points.isEmpty()) {
+            Text(
+                stringResource(R.string.stats_no_data),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            DayCurve(day, data)
+        }
+    }
+}
+
+@Composable
+private fun DayCurve(day: Libre3StatsDay, data: Libre3StatsData) {
+    val bandColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+    val dotColor = MaterialTheme.colorScheme.primary
+    val gridColor = MaterialTheme.colorScheme.outlineVariant
+    val chartDescription = stringResource(R.string.graph_description)
+    // The day ends at the next local midnight, so a DST day is 23 or 25 hours.
+    val endMs = day.date.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    val topMgdl = max(DAILY_TOP_MGDL, day.points.maxOf { it.mgdl } + DAILY_HEADROOM_MGDL)
+    Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(72.dp)
+            .semantics { contentDescription = chartDescription },
+    ) {
+        val spanMs = (endMs - day.startMs).toFloat()
+        fun xPosition(ms: Long): Float = size.width * (ms - day.startMs) / spanMs
+        fun yPosition(valueMgdl: Double): Float =
+            size.height * (1f - ((valueMgdl - DAILY_MIN_MGDL) / (topMgdl - DAILY_MIN_MGDL)).toFloat())
+
+        // Draw the band first.
+        val bandTop = yPosition(data.highMgdl)
+        drawRect(bandColor, topLeft = Offset(0f, bandTop), size = Size(size.width, yPosition(data.lowMgdl) - bandTop))
+        for (hour in 6..18 step 6) {
+            val x = xPosition(day.startMs + hour * HOUR_MS)
+            drawLine(gridColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1.dp.toPx())
+        }
+        val radius = 1.5.dp.toPx()
+        day.points.forEach { point ->
+            drawCircle(dotColor, radius, Offset(xPosition(point.timestampMs), yPosition(point.mgdl)))
         }
     }
 }

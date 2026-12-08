@@ -203,6 +203,9 @@
     <string name="stats_agp_title">Glucose by time of day</string>
     <string name="stats_agp_10_90">10 to 90 %</string>
     <string name="stats_agp_25_75">25 to 75 %</string>
+    <!-- WP46a: one 24-hour graph per local day. -->
+    <string name="stats_daily_title">Daily graphs</string>
+    <string name="stats_no_data">No data</string>
     <!-- WP45b: notes. The logbook list and the note editor. -->
     <string name="home_logbook">Logbook</string>
     <string name="logbook_title">Logbook</string>
