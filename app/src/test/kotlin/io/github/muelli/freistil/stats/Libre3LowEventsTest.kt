@@ -3,12 +3,15 @@
 // D113: a low event starts after 15 minutes below 70 mg/dL (very low: 54 mg/dL). It ends after
 // 15 minutes back at or above the level, or at a data gap of more than 15 minutes.
 // Sensor active: the share of 5-minute slots of the range that have a reading.
+// WP46c: the level has its own line.
 package io.github.muelli.freistil.stats
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.text.TextLayoutResult
 import com.google.common.truth.Truth.assertThat
 import io.github.muelli.freistil.FreiStilTheme
 import io.github.muelli.freistil.ui.Libre3GlucoseUnit
@@ -174,23 +177,52 @@ class Libre3LowEventsTest {
         show(sample)
         compose.onNodeWithText("Sensor active").performScrollTo()
         compose.onNodeWithText("94 %").performScrollTo()
-        compose.onNodeWithText("Low events (below 70 mg/dL)").performScrollTo()
+        compose.onNodeWithText("Low events").performScrollTo()
+        compose.onNodeWithText("below 70 mg/dL").performScrollTo()
         compose.onNodeWithText("2, average 25 min").performScrollTo()
-        compose.onNodeWithText("Very low events (below 54 mg/dL)").performScrollTo()
+        compose.onNodeWithText("Very low events").performScrollTo()
+        compose.onNodeWithText("below 54 mg/dL").performScrollTo()
         compose.onNodeWithText("1, average 16 min").performScrollTo()
+        compose.onNodeWithText("Recent low events").performScrollTo()
+    }
+
+    private fun lines(text: String): Int {
+        val layouts = mutableListOf<TextLayoutResult>()
+        val node = compose.onNodeWithText(text).fetchSemanticsNode()
+        node.config[SemanticsActions.GetTextLayoutResult].action!!(layouts)
+        return layouts.single().lineCount
+    }
+
+    @Test
+    fun theLevelsStayOnOneLineOnAPhone() {
+        show(sample)
+        for (text in listOf("Very low events", "below 70 mg/dL", "below 54 mg/dL", "1, average 16 min")) {
+            compose.onNodeWithText(text).performScrollTo()
+            assertThat(lines(text)).isEqualTo(1)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-xhdpi")
+    fun theLevelsStayOnOneLineOnASmallPhone() {
+        show(sample, Libre3GlucoseUnit.MMOL)
+        for (text in listOf("below 3.9 mmol/L", "below 3.0 mmol/L")) {
+            compose.onNodeWithText(text).performScrollTo()
+            assertThat(lines(text)).isEqualTo(1)
+        }
     }
 
     @Test
     fun theLevelsFollowTheUnit() {
         show(sample, Libre3GlucoseUnit.MMOL)
-        compose.onNodeWithText("Low events (below 3.9 mmol/L)").performScrollTo()
-        compose.onNodeWithText("Very low events (below 3.0 mmol/L)").performScrollTo()
+        compose.onNodeWithText("below 3.9 mmol/L").performScrollTo()
+        compose.onNodeWithText("below 3.0 mmol/L").performScrollTo()
     }
 
     @Test
     fun noEventsShowsZero() {
         show(StatsSamples.week.copy(lowEvents = emptyList(), veryLowEvents = emptyList(), activePercent = 100))
-        compose.onNodeWithText("Low events (below 70 mg/dL)").performScrollTo()
+        compose.onNodeWithText("Low events").performScrollTo()
         // One "0" per event row.
         assertThat(compose.onAllNodesWithText("0").fetchSemanticsNodes().size).isAtLeast(2)
     }
