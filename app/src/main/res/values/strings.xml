@@ -210,10 +210,11 @@
     <string name="stats_no_data">No data</string>
     <!-- WP46b: low events and the sensor active share on the statistics screen. -->
     <string name="stats_active">Sensor active</string>
-    <string name="stats_low_events">Low events (below %1$s %2$s)</string>
-    <string name="stats_very_low_events">Very low events (below %1$s %2$s)</string>
+    <string name="stats_low_events">Low events</string>
+    <string name="stats_very_low_events">Very low events</string>
+    <string name="stats_events_below">below %1$s %2$s</string>
     <string name="stats_events_value">%1$d, average %2$d min</string>
-    <string name="stats_events_title">Low events</string>
+    <string name="stats_events_title">Recent low events</string>
     <string name="stats_event_item">%1$s, %2$d min</string>
     <!-- WP45b: notes. The logbook list and the note editor. -->
     <string name="home_logbook">Logbook</string>

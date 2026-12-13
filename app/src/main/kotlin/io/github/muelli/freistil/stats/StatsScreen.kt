@@ -199,7 +199,15 @@ private fun EventRow(
         val averageMinutes = events.map { it.minutes }.average().roundToInt()
         stringResource(R.string.stats_events_value, events.size, averageMinutes)
     }
-    ValueRow(stringResource(labelRes, level, Libre3GlucoseFormat.label(unit)), value)
+    val below = stringResource(R.string.stats_events_below, level, Libre3GlucoseFormat.label(unit))
+    // The level has its own short line. A long label then breaks only between words.
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(stringResource(labelRes), style = MaterialTheme.typography.bodyLarge)
+            Text(below, style = MaterialTheme.typography.bodySmall)
+        }
+        Text(value, style = MaterialTheme.typography.bodyLarge)
+    }
 }
 
 // Keeps the list short.
