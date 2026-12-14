@@ -29,6 +29,10 @@ if [ -z "${CERT_SHA256:-}" ] && [ -f "$PINNED_PEM" ]; then
 fi
 CERT_SHA256="${CERT_SHA256:?set CERT_SHA256 or run from a checkout that has signing/app-cert.pem}"
 
+# Retry temporary server errors, such as HTTP 503 from Pages.
+# -f still fails the check when a file stays unavailable.
+fetch() { curl -fsS --retry 4 --retry-delay 15 --retry-connrefused "$@"; }
+
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 fail=0
@@ -41,8 +45,8 @@ if ! gh attestation --help >/dev/null 2>&1; then
 fi
 
 say "==> Fetching live index from $BASE"
-curl -fsS "$BASE/index-v2.json" -o "$work/index-v2.json"
-curl -fsS "$BASE/entry.jar" -o "$work/entry.jar"
+fetch "$BASE/index-v2.json" -o "$work/index-v2.json"
+fetch "$BASE/entry.jar" -o "$work/entry.jar"
 
 APK_NAME="$(python3 - "$work/index-v2.json" <<'PY'
 import json, sys
@@ -56,7 +60,7 @@ print(best["file"]["name"].lstrip("/"))
 PY
 )"
 say "==> Latest APK per live index: $APK_NAME"
-curl -fsS "$BASE/$APK_NAME" -o "$work/$APK_NAME"
+fetch "$BASE/$APK_NAME" -o "$work/$APK_NAME"
 
 say "==> 1/4 Verifying index attestation (Sigstore/Rekor)"
 if gh attestation verify "$work/entry.jar" --repo "$REPO_SLUG" >/dev/null; then
@@ -73,7 +77,7 @@ else
 fi
 
 say "==> 3/4 Comparing live index against the append-only git branch"
-curl -fsS -H "Accept: application/vnd.github.raw" \
+fetch -H "Accept: application/vnd.github.raw" \
   ${GH_TOKEN:+-H "Authorization: Bearer $GH_TOKEN"} \
   "https://api.github.com/repos/$REPO_SLUG/contents/fdroid/repo/entry.jar?ref=fdroid-repo" \
   -o "$work/entry.git.jar" || true
