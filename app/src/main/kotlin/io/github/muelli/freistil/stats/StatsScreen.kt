@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.muelli.freistil.BackArrow
+import io.github.muelli.freistil.FreiStilTheme
 import io.github.muelli.freistil.R
 import io.github.muelli.freistil.ui.Libre3GlucoseFormat
 import io.github.muelli.freistil.ui.Libre3GlucoseUnit
@@ -249,8 +250,8 @@ private fun DailyGraphs(data: Libre3StatsData, locale: Locale) {
 
 @Composable
 private fun DayCurve(day: Libre3StatsDay, data: Libre3StatsData) {
-    val bandColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-    val dotColor = MaterialTheme.colorScheme.primary
+    val bandColor = FreiStilTheme.chartColors.primary.copy(alpha = 0.12f)
+    val dotColor = FreiStilTheme.chartColors.primary
     val gridColor = MaterialTheme.colorScheme.outlineVariant
     val chartDescription = stringResource(R.string.graph_description)
     // The day ends at the next local midnight, so a DST day is 23 or 25 hours.
@@ -285,13 +286,14 @@ private fun DayCurve(day: Libre3StatsDay, data: Libre3StatsData) {
 private fun AgpChart(data: Libre3StatsData, unit: Libre3GlucoseUnit, locale: Locale) {
     val unitLabel = Libre3GlucoseFormat.label(unit)
     fun tick(mgdl: Double): String = Libre3GlucoseFormat.format(mgdl.roundToInt(), unit, locale)
-    val wideBandColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
-    val narrowBandColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.42f)
-    val medianColor = MaterialTheme.colorScheme.primary
+    val chart = FreiStilTheme.chartColors
+    val wideBandColor = chart.primary.copy(alpha = 0.22f)
+    val narrowBandColor = chart.primary.copy(alpha = 0.42f)
+    val medianColor = chart.primary
     val gridColor = MaterialTheme.colorScheme.outlineVariant
-    val lowColor = MaterialTheme.colorScheme.error
-    val tightHighColor = MaterialTheme.colorScheme.secondary
-    val highColor = MaterialTheme.colorScheme.tertiary
+    val lowColor = chart.error
+    val tightHighColor = chart.secondary
+    val highColor = chart.tertiary
     // Source 120.
     val tightHighMgdl = 140.0
     val percentiles = data.hourlyPercentiles

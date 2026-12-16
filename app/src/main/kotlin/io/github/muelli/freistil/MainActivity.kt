@@ -310,7 +310,19 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { FreiStilTheme { MainContent() } }
+        setContent {
+            // The wallpaper switch changes the theme at once (D117).
+            var dynamicColor by remember { mutableStateOf(settings.dynamicColor) }
+            FreiStilTheme(dynamicColor = dynamicColor) {
+                MainContent(
+                    dynamicColor = dynamicColor,
+                    onDynamicColor = {
+                        settings.dynamicColor = it
+                        dynamicColor = it
+                    },
+                )
+            }
+        }
         Libre3ReminderGraph.requestRescheduleAll(this)
     }
 
@@ -447,7 +459,7 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun MainContent() {
+    private fun MainContent(dynamicColor: Boolean, onDynamicColor: (Boolean) -> Unit) {
         var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
         // The screen that opened the import. Back from the import returns there.
         var importFrom by rememberSaveable { mutableStateOf(Screen.HOME) }
@@ -797,6 +809,8 @@ class MainActivity : ComponentActivity() {
                             },
                             unit = unit,
                             logLevel = logLevel,
+                            dynamicColor = dynamicColor,
+                            onDynamicColor = onDynamicColor,
                             accountId = accountId,
                             onAccountId = { text ->
                                 val saved = accountStore?.setAccountId(text) == true

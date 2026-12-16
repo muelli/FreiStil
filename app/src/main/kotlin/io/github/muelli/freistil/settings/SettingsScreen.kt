@@ -75,6 +75,8 @@ fun SettingsScreen(
     onTargetRange: (Libre3TargetRange) -> Boolean = { true },
     onExportNotes: (() -> Unit)? = null,
     onReminders: (() -> Unit)? = null,
+    dynamicColor: Boolean? = null,
+    onDynamicColor: (Boolean) -> Unit = {},
 ) {
     Surface(modifier = modifier.fillMaxSize()) {
         Column(
@@ -97,6 +99,10 @@ fun SettingsScreen(
                     selected = level == logLevel,
                     onClick = { onLogLevel(level) },
                 )
+            }
+            dynamicColor?.let {
+                Text(stringResource(R.string.settings_appearance), style = MaterialTheme.typography.titleMedium)
+                SwitchRow(stringResource(R.string.settings_dynamic_color), it, true, onDynamicColor)
             }
             // Placed before the long sections. Its title shows without a scroll (D71).
             broadcast?.let { BroadcastSection(it, onBroadcast) }

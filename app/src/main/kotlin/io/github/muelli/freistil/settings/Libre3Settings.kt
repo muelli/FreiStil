@@ -24,6 +24,13 @@ class Libre3Settings(context: Context) {
             prefs.edit().putString(KEY_LOG_LEVEL, value.name).commit()
         }
 
+    /** Wallpaper colours for the theme (D117). Default: on. The charts keep fixed colours. */
+    var dynamicColor: Boolean
+        get() = prefs.getBoolean(KEY_DYNAMIC_COLOR, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_DYNAMIC_COLOR, value).commit()
+        }
+
     /** The target range of D106. An invalid stored pair gives the default. */
     var targetRange: Libre3TargetRange
         get() {
@@ -53,5 +60,6 @@ class Libre3Settings(context: Context) {
         const val KEY_LOG_LEVEL = "log_level"
         const val KEY_TARGET_LOW = "target_low"
         const val KEY_TARGET_HIGH = "target_high"
+        const val KEY_DYNAMIC_COLOR = "dynamic_color"
     }
 }

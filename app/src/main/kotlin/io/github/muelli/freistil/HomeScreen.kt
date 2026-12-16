@@ -422,13 +422,13 @@ private fun GlucoseGraph(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     val gridColor = MaterialTheme.colorScheme.outlineVariant
-    val dotColor = MaterialTheme.colorScheme.primary
+    val dotColor = FreiStilTheme.chartColors.primary
     // A faint band, so the grid and curve stay readable.
-    val bandColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+    val bandColor = FreiStilTheme.chartColors.primary.copy(alpha = 0.12f)
     // Muted, so the other apps' line stays behind the own points.
     val otherColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
     val markColor = MaterialTheme.colorScheme.onSurfaceVariant
-    val scheme = MaterialTheme.colorScheme
+    val scheme = FreiStilTheme.chartColors
     val description = stringResource(R.string.graph_description)
     val density = LocalDensity.current
     val leftPx = with(density) { 44.dp.toPx() }

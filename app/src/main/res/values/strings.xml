@@ -58,6 +58,8 @@
     <string name="back">Back</string>
     <string name="settings_unit">Glucose unit</string>
     <string name="settings_log_level">Log level</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_dynamic_color">Wallpaper colours</string>
     <!-- LibreView account ID section (WP28). Text states what the ID does. -->
     <string name="settings_account">LibreView account</string>
     <string name="settings_account_text">For a sensor that an app with a LibreView account started. Enter the AccountId, or the number that Juggluco shows. A sensor keeps the ID it got first. Change this only before a scan.</string>

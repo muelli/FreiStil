@@ -26,12 +26,18 @@ import androidx.compose.ui.unit.dp
 import io.github.muelli.freistil.FreiStilTheme
 import io.github.muelli.freistil.R
 import io.github.muelli.freistil.protocol.Libre3Log
+import io.github.muelli.freistil.settings.Libre3Settings
 
 class Libre3HealthPrivacyActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { FreiStilTheme { PrivacyScreen(onMore = { openNotice() }) } }
+        val dynamicColor = Libre3Settings(this).dynamicColor
+        setContent {
+            FreiStilTheme(dynamicColor = dynamicColor) {
+                PrivacyScreen(onMore = { openNotice() })
+            }
+        }
     }
 
     // Opens the full notice in a browser. Without a browser, nothing else happens.
