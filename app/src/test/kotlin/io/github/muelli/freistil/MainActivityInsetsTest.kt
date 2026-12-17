@@ -5,6 +5,8 @@
 package io.github.muelli.freistil
 
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -47,15 +49,17 @@ class MainActivityInsetsTest {
 
     @Test
     fun theHomeScreenStartsBelowTheStatusBar() {
-        val settings = compose.onNodeWithContentDescription("Settings").getUnclippedBoundsInRoot()
-        assertBelowTheStatusBar(settings.top)
+        // WP49c1: the title, as the icon buttons moved to the navigation bar.
+        val title = compose.onNodeWithText("FreiStil").getUnclippedBoundsInRoot()
+        assertBelowTheStatusBar(title.top)
     }
 
     @Test
     fun theSettingsScreenStartsBelowTheStatusBar() {
-        compose.onNodeWithContentDescription("Settings").performClick()
-        val back = compose.onNodeWithContentDescription("Back").getUnclippedBoundsInRoot()
-        assertBelowTheStatusBar(back.top)
+        compose.navItem("Settings").performClick()
+        // WP49c1: the title, as a top-level screen has no back button.
+        val title = compose.onNode(hasText("Settings") and !hasClickAction()).getUnclippedBoundsInRoot()
+        assertBelowTheStatusBar(title.top)
     }
 
     @Test

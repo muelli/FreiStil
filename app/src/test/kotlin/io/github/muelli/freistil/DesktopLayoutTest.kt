@@ -96,13 +96,13 @@ class DesktopWideWindowTest {
     fun aWideWindowShowsHomeAndStatisticsSideBySide() {
         compose.onNodeWithText("No sensor connected").assertIsDisplayed()
         compose.onNodeWithText("7 days").assertIsDisplayed()
-        compose.onNode(hasText("Statistics") and hasClickAction()).assertDoesNotExist()
+        // WP49c1: no pane shows a back button.
         compose.onNodeWithContentDescription("Back").assertDoesNotExist()
     }
 
     @Test
     fun otherScreensKeepAReadableWidth() {
-        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.navItem("Settings").performClick()
         val bounds = compose.onNodeWithTag(CONTENT_TAG).getBoundsInRoot()
         assertThat((bounds.right - bounds.left).value).isAtMost(720f)
         // Centred in the window.

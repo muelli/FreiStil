@@ -8,7 +8,6 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -36,7 +35,7 @@ class MainActivityExportTest {
     val rules: RuleChain = RuleChain.outerRule(MainActivityTest.NoSensorGraph()).around(compose)
 
     private fun press(button: String): Intent {
-        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.navItem("Settings").performClick()
         compose.onNodeWithText(button).performScrollTo().performClick()
         return shadowOf(compose.activity).nextStartedActivityForResult.intent
     }

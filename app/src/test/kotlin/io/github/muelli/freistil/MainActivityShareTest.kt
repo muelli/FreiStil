@@ -6,7 +6,6 @@ package io.github.muelli.freistil
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -39,7 +38,7 @@ class MainActivityShareTest {
     // The file is written off the main thread. The share sheet starts after that.
     // The app start can queue a permission request first. Skip it.
     private fun press(button: String): Intent {
-        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.navItem("Settings").performClick()
         compose.onNodeWithText(button).performScrollTo().performClick()
         var chooser: Intent? = null
         compose.waitUntil(10_000) {
@@ -93,7 +92,7 @@ class MainActivityShareTest {
 
     @Test
     fun theExportButtonsStay() {
-        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.navItem("Settings").performClick()
         compose.onNodeWithText("Export readings (CSV)").performScrollTo()
         compose.onNodeWithText("Export log").performScrollTo()
     }

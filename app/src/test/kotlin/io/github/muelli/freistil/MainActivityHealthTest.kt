@@ -7,7 +7,6 @@ package io.github.muelli.freistil
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -29,7 +28,7 @@ class MainActivityHealthTest {
 
     @Test
     fun theSettingsShowHealthConnectAsNotAvailableHere() {
-        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.navItem("Settings").performClick()
         compose.onNodeWithText("Health Connect").performScrollTo()
         compose.onNodeWithText("Write readings to Health Connect").performScrollTo().assertIsOff().assertIsNotEnabled()
         compose.onNodeWithText("Show other apps' glucose").performScrollTo().assertIsOff().assertIsNotEnabled()

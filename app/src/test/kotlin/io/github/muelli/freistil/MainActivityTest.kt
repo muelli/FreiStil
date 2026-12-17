@@ -80,30 +80,30 @@ class MainActivityTest {
 
     @Test
     fun theSettingsButtonOpensTheSettingsAndBackReturns() {
-        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.navItem("Settings").performClick()
         compose.onNodeWithText("Glucose unit").assertIsDisplayed()
         // The alarm sound test is only in the demo app (WP30, D81).
         compose.onNodeWithText("Alarm sounds").assertDoesNotExist()
         // The main app offers the broadcast (WP23, D71).
         compose.onNodeWithText("Send to other apps").performScrollTo().assertExists()
-        compose.onNodeWithContentDescription("Back").performClick()
+        compose.systemBack()
         compose.onNodeWithText("No sensor connected").assertIsDisplayed()
     }
 
     // WP32b, D87: the statistics open from the home screen. Without readings they say so.
     @Test
     fun theStatisticsButtonOpensTheStatisticsAndBackReturns() {
-        compose.onNodeWithContentDescription("Statistics").performClick()
+        compose.navItem("Statistics").performClick()
         compose.waitUntil(timeoutMillis = 10_000) {
             compose.onAllNodesWithText("No readings in this time range.").fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithContentDescription("Back").performClick()
+        compose.systemBack()
         compose.onNodeWithText("No sensor connected").assertIsDisplayed()
     }
 
     @Test
     fun aChosenUnitIsStored() {
-        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.navItem("Settings").performClick()
         compose.onNodeWithText("mmol/L").performClick()
         compose.waitForIdle()
         assertThat(Libre3Settings(RuntimeEnvironment.getApplication()).unit).isEqualTo(Libre3GlucoseUnit.MMOL)
@@ -112,7 +112,7 @@ class MainActivityTest {
 
     @Test
     fun aChosenLogLevelIsStoredAndUsedAtOnce() {
-        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.navItem("Settings").performClick()
         compose.onNodeWithText("TRACE").performScrollTo().performClick()
         compose.waitForIdle()
         assertThat(Libre3Settings(RuntimeEnvironment.getApplication()).logLevel).isEqualTo(Libre3LogLevel.TRACE)
