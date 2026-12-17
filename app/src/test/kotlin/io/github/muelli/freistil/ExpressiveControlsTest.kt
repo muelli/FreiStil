@@ -4,6 +4,7 @@
 package io.github.muelli.freistil
 
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -14,6 +15,8 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import com.google.common.truth.Truth.assertThat
 import io.github.muelli.freistil.scan.Libre3ScanState
 import io.github.muelli.freistil.scan.ScanScreen
@@ -48,7 +51,16 @@ class ExpressiveControlsTest {
             // A wrapped label is two lines high.
             val text = compose.onNodeWithText(label, useUnmergedTree = true).getUnclippedBoundsInRoot()
             assertThat((text.bottom - text.top).value).isLessThan(30f)
+            assertNotCut(label)
         }
+    }
+
+    // A cut label hides some text.
+    private fun assertNotCut(label: String) {
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText(label, useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        assertThat(layouts.single().hasVisualOverflow).isFalse()
     }
 
     @Test
@@ -93,5 +105,28 @@ class ExpressiveControlsTest {
     fun aFinishedScanShowsNoLoadingIndicator() {
         compose.setContent { FreiStilTheme { ScanScreen(Libre3ScanState.Done, onBack = {}) } }
         assertThat(compose.onAllNodes(indeterminate).fetchSemanticsNodes()).isEmpty()
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w360dp-h780dp-xxhdpi")
+class NarrowExpressiveControlsTest {
+
+    @get:Rule
+    val compose = createComposeRule()
+
+    @Test
+    fun theStatisticsRangeLabelsAreNotCutAt360Dp() {
+        compose.setContent {
+            FreiStilTheme {
+                StatsScreen(Libre3StatsRange.DAYS_7, null, Libre3GlucoseUnit.MGDL, onRange = {}, onBack = {})
+            }
+        }
+        for (label in listOf("Today", "24 hours", "7 days", "30 days", "90 days")) {
+            val layouts = mutableListOf<TextLayoutResult>()
+            compose.onNodeWithText(label, useUnmergedTree = true)
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            assertThat(layouts.single().hasVisualOverflow).isFalse()
+        }
     }
 }

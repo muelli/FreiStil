@@ -9,11 +9,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -22,6 +25,7 @@ import io.github.muelli.freistil.R
 
 /** Draws the scan screen. The state is computed before this call. */
 @Composable
+@OptIn(ExperimentalMaterial3ExpressiveApi::class) // LoadingIndicator is experimental. D117.
 fun ScanScreen(
     state: Libre3ScanState,
     modifier: Modifier = Modifier,
@@ -46,6 +50,9 @@ fun ScanScreen(
             ) {
                 Text(stringResource(R.string.scan_warning_new), style = MaterialTheme.typography.bodyLarge)
                 Text(stringResource(R.string.scan_warning_takeover), style = MaterialTheme.typography.bodyLarge)
+                if (state == Libre3ScanState.Waiting) {
+                    LoadingIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
+                }
                 Text(stateText(state), style = MaterialTheme.typography.titleMedium, color = stateColor)
                 if (state == Libre3ScanState.KeyMaterialMissing && onImport != null) {
                     OutlinedButton(onClick = onImport) { Text(stringResource(R.string.import_key_material)) }

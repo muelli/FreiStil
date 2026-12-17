@@ -26,7 +26,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -380,24 +379,20 @@ private fun GraphPanel(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(Libre3GraphSpan.H3, Libre3GraphSpan.H6, Libre3GraphSpan.H12, Libre3GraphSpan.H24)
-                .forEach { span ->
-                    FilterChip(
-                        selected = span == ui.graphSpan,
-                        onClick = {
-                            val next = Libre3GraphGeometry.pan(
-                                Libre3GraphWindow(span, window.endMs),
-                                0L,
-                                ui.nowMs,
-                                ui.oldestMs,
-                            )
-                            if (next != window) onWindow(next)
-                        },
-                        label = { Text(stringResource(R.string.graph_span_hours, span.ms / HOUR_MS)) },
-                    )
-                }
-        }
+        ConnectedChoiceRow(
+            items = listOf(Libre3GraphSpan.H3, Libre3GraphSpan.H6, Libre3GraphSpan.H12, Libre3GraphSpan.H24),
+            current = ui.graphSpan,
+            onSelect = { span ->
+                val next = Libre3GraphGeometry.pan(
+                    Libre3GraphWindow(span, window.endMs),
+                    0L,
+                    ui.nowMs,
+                    ui.oldestMs,
+                )
+                if (next != window) onWindow(next)
+            },
+            label = { stringResource(R.string.graph_span_hours, it.ms / HOUR_MS) },
+        )
         if (!ui.graphLive) {
             TextButton(onClick = { onWindow(Libre3GraphWindow(ui.graphSpan, null)) }) {
                 Text(stringResource(R.string.graph_now))

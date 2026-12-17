@@ -8,7 +8,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,8 +20,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -42,6 +41,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.muelli.freistil.FreiStilTheme
+import io.github.muelli.freistil.ConnectedChoiceRow
 import io.github.muelli.freistil.FreiStilTopBar
 import io.github.muelli.freistil.R
 import io.github.muelli.freistil.ui.Libre3GlucoseFormat
@@ -64,6 +64,7 @@ private const val DAILY_HEADROOM_MGDL = 20.0
 private const val HOUR_MS = 3_600_000L
 
 @Composable
+@OptIn(ExperimentalMaterial3ExpressiveApi::class) // LoadingIndicator is experimental. D117.
 fun StatsScreen(
     range: Libre3StatsRange,
     data: Libre3StatsData?,
@@ -86,10 +87,10 @@ fun StatsScreen(
                 modifier = Modifier.fillMaxWidth().weight(1f).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                RangeChips(range, onRange)
+                RangeButtons(range, onRange)
                 Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
                     when {
-                        data == null -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                        data == null -> LoadingIndicator(modifier = Modifier.align(Alignment.Center))
                         data.readingCount == 0 -> Text(
                             stringResource(R.string.stats_empty),
                             style = MaterialTheme.typography.bodyLarge,
@@ -102,19 +103,15 @@ fun StatsScreen(
     }
 }
 
-// The chips wrap on a narrow screen. Each chip keeps its own label.
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RangeChips(range: Libre3StatsRange, onRange: (Libre3StatsRange) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Libre3StatsRange.entries.forEach { item ->
-            FilterChip(
-                selected = item == range,
-                onClick = { onRange(item) },
-                label = { Text(stringResource(rangeLabel(item))) },
-            )
-        }
-    }
+// One range is selected. The buttons form one connected row.
+private fun RangeButtons(range: Libre3StatsRange, onRange: (Libre3StatsRange) -> Unit) {
+    ConnectedChoiceRow(
+        items = Libre3StatsRange.entries,
+        current = range,
+        onSelect = onRange,
+        label = { stringResource(rangeLabel(it)) },
+    )
 }
 
 private fun rangeLabel(range: Libre3StatsRange): Int = when (range) {
