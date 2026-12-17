@@ -522,6 +522,8 @@ class MainActivity : ComponentActivity() {
         }
         // Counts the writes. The list reads again.
         var reminderRevision by remember { mutableIntStateOf(0) }
+        // Counts the note writes. The logbook reads again.
+        var noteRevision by remember { mutableIntStateOf(0) }
         // Wide windows show home and statistics side by side (D105).
         val width = Libre3WindowWidth.of(LocalConfiguration.current.screenWidthDp)
         val showPanes = width >= Libre3WindowWidth.EXPANDED &&
@@ -659,7 +661,7 @@ class MainActivity : ComponentActivity() {
                     }
                     Screen.LOGBOOK -> {
                         // Read off the main thread.
-                        val notes by produceState<List<Libre3Note>?>(null) {
+                        val notes by produceState<List<Libre3Note>?>(null, noteRevision) {
                             value = withContext(Dispatchers.IO) { loadNotes() }
                         }
                         notes?.let { list ->
@@ -675,6 +677,12 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onBack = back,
                                 showBack = false,
+                                onDelete = { note ->
+                                    writeNote(
+                                        write = { notesStore().delete(note.id) },
+                                        done = { noteRevision++ },
+                                    )
+                                },
                             )
                         }
                     }
@@ -731,6 +739,15 @@ class MainActivity : ComponentActivity() {
                                     )
                                 },
                                 onBack = back,
+                                onDelete = { reminder ->
+                                    writeReminder(
+                                        write = {
+                                            remindersStore().delete(reminder.id)
+                                            reminder.id
+                                        },
+                                        done = { reminderRevision++ },
+                                    )
+                                },
                             )
                         }
                     }

@@ -267,4 +267,6 @@
     <string name="reminder_save">Save</string>
     <string name="reminder_delete">Delete</string>
     <string name="reminder_write_failed">Could not save the reminder.</string>
+    <!-- WP49d2: row menu on the lists. Delete reuses note_delete and reminder_delete. -->
+    <string name="list_edit">Edit</string>
 </resources>

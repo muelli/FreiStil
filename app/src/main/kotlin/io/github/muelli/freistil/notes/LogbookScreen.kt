@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.muelli.freistil.notes
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,6 +14,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
@@ -21,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import io.github.muelli.freistil.FreiStilIconButton
 import io.github.muelli.freistil.FreiStilTopBar
 import io.github.muelli.freistil.R
+import io.github.muelli.freistil.RowMenuBox
 import io.github.muelli.freistil.store.notes.Libre3Note
 import java.util.Locale
 
@@ -34,6 +39,8 @@ fun LogbookScreen(
     modifier: Modifier = Modifier,
     // No back button (D117).
     showBack: Boolean = true,
+    // Shows Delete in the row menu when set.
+    onDelete: ((Libre3Note) -> Unit)? = null,
 ) {
     // The configuration locale is observed.
     val locale = LocalConfiguration.current.locales[0]
@@ -62,7 +69,13 @@ fun LogbookScreen(
                         itemsIndexed(notes) { index, note ->
                             val newDay = index == 0 ||
                                 localDay(notes[index - 1].timestampMs) != localDay(note.timestampMs)
-                            NoteRow(note, newDay, locale) { onOpen(note) }
+                            NoteRow(
+                                note = note,
+                                newDay = newDay,
+                                locale = locale,
+                                onOpen = { onOpen(note) },
+                                onDelete = onDelete?.let { delete -> { delete(note) } },
+                            )
                         }
                     }
                 }
@@ -72,8 +85,40 @@ fun LogbookScreen(
 }
 
 @Composable
-private fun NoteRow(note: Libre3Note, newDay: Boolean, locale: Locale, onOpen: () -> Unit) {
-    Column(modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = 8.dp)) {
+private fun NoteRow(
+    note: Libre3Note,
+    newDay: Boolean,
+    locale: Locale,
+    onOpen: () -> Unit,
+    onDelete: (() -> Unit)?,
+) {
+    // Opens on a long press or a right click.
+    var menuOpen by remember { mutableStateOf(false) }
+    RowMenuBox(
+        modifier = Modifier.fillMaxWidth(),
+        menuOpen = menuOpen,
+        onMenuOpen = { menuOpen = it },
+        deleteLabel = stringResource(R.string.note_delete),
+        onEdit = onOpen,
+        onDelete = onDelete,
+    ) {
+        NoteRowContent(note, newDay, locale, onOpen = onOpen, onLongClick = { menuOpen = true })
+    }
+}
+
+@Composable
+private fun NoteRowContent(
+    note: Libre3Note,
+    newDay: Boolean,
+    locale: Locale,
+    onOpen: () -> Unit,
+    onLongClick: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth()
+            .combinedClickable(onClick = onOpen, onLongClick = onLongClick)
+            .padding(vertical = 8.dp),
+    ) {
         if (newDay) {
             Text(
                 formatDate(note.timestampMs, locale),
