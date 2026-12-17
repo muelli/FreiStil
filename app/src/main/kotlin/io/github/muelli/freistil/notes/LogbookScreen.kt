@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -19,10 +18,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import io.github.muelli.freistil.BackArrow
+import io.github.muelli.freistil.FreiStilIconButton
 import io.github.muelli.freistil.R
 import io.github.muelli.freistil.store.notes.Libre3Note
 import java.util.Locale
@@ -46,17 +43,21 @@ fun LogbookScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = back }) {
-                    BackArrow()
-                }
+                FreiStilIconButton(
+                    icon = R.drawable.ic_symbol_arrow_back,
+                    label = back,
+                    onClick = onBack,
+                )
                 Text(
                     stringResource(R.string.logbook_title),
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.weight(1f),
                 )
-                IconButton(onClick = onAdd, modifier = Modifier.semantics { contentDescription = add }) {
-                    Text("+", style = MaterialTheme.typography.titleLarge)
-                }
+                FreiStilIconButton(
+                    icon = R.drawable.ic_symbol_add,
+                    label = add,
+                    onClick = onAdd,
+                )
             }
             if (notes.isEmpty()) {
                 Text(stringResource(R.string.logbook_empty), style = MaterialTheme.typography.bodyLarge)

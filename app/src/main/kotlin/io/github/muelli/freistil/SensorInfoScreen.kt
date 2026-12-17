@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -21,8 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.muelli.freistil.ui.Libre3SensorInfo
 import io.github.muelli.freistil.ui.Libre3SensorLife
@@ -62,9 +59,11 @@ fun SensorInfoScreen(
 private fun TopRow(onBack: () -> Unit) {
     val back = stringResource(R.string.back)
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = back }) {
-            BackArrow()
-        }
+        FreiStilIconButton(
+            icon = R.drawable.ic_symbol_arrow_back,
+            label = back,
+            onClick = onBack,
+        )
         Text(stringResource(R.string.sensor_info_title), style = MaterialTheme.typography.titleLarge)
     }
 }

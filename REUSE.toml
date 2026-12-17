@@ -65,3 +65,10 @@ path = ["LICENSE"]
 precedence = "override"
 SPDX-FileCopyrightText = "2007 Free Software Foundation, Inc. <https://fsf.org/>"
 SPDX-License-Identifier = "AGPL-3.0-or-later"
+
+# Material Symbols from google/material-design-icons @ 10ecc14, one tint attribute changed.
+[[annotations]]
+path = ["app/src/main/res/drawable/ic_symbol_*.xml"]
+precedence = "override"
+SPDX-FileCopyrightText = "Google LLC"
+SPDX-License-Identifier = "Apache-2.0"

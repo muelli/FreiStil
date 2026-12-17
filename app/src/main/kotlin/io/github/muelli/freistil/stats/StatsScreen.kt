@@ -23,7 +23,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -42,7 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import io.github.muelli.freistil.BackArrow
+import io.github.muelli.freistil.FreiStilIconButton
 import io.github.muelli.freistil.FreiStilTheme
 import io.github.muelli.freistil.R
 import io.github.muelli.freistil.ui.Libre3GlucoseFormat
@@ -103,9 +102,11 @@ private fun TopRow(onBack: () -> Unit, showBack: Boolean) {
     val back = stringResource(R.string.back)
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         if (showBack) {
-            IconButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = back }) {
-                BackArrow()
-            }
+            FreiStilIconButton(
+                icon = R.drawable.ic_symbol_arrow_back,
+                label = back,
+                onClick = onBack,
+            )
         }
         Text(stringResource(R.string.stats_title), style = MaterialTheme.typography.titleLarge)
     }

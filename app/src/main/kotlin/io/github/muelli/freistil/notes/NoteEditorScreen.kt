@@ -14,7 +14,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -30,11 +29,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import io.github.muelli.freistil.BackArrow
+import io.github.muelli.freistil.FreiStilIconButton
 import io.github.muelli.freistil.R
 import io.github.muelli.freistil.store.notes.Libre3Note
 import io.github.muelli.freistil.store.notes.Libre3NoteKind
@@ -78,9 +75,11 @@ fun NoteEditorScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = back }) {
-                    BackArrow()
-                }
+                FreiStilIconButton(
+                    icon = R.drawable.ic_symbol_arrow_back,
+                    label = back,
+                    onClick = onBack,
+                )
                 Text(
                     stringResource(if (note == null) R.string.note_new_title else R.string.note_edit_title),
                     style = MaterialTheme.typography.titleLarge,
@@ -119,12 +118,11 @@ fun NoteEditorScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
-                IconButton(
+                FreiStilIconButton(
+                    icon = R.drawable.ic_symbol_chevron_left,
+                    label = earlier,
                     onClick = { timestampMs -= STEP_MS },
-                    modifier = Modifier.semantics { contentDescription = earlier },
-                ) {
-                    Text("‹", style = MaterialTheme.typography.titleLarge)
-                }
+                )
                 Text(
                     stringResource(
                         R.string.note_time_line,
@@ -134,13 +132,12 @@ fun NoteEditorScreen(
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.padding(horizontal = 8.dp),
                 )
-                IconButton(
+                FreiStilIconButton(
+                    icon = R.drawable.ic_symbol_chevron_right,
+                    label = later,
                     onClick = { timestampMs = minOf(timestampMs + STEP_MS, nowMs) },
                     enabled = timestampMs < nowMs,
-                    modifier = Modifier.semantics { contentDescription = later },
-                ) {
-                    Text("›", style = MaterialTheme.typography.titleLarge)
-                }
+                )
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = {

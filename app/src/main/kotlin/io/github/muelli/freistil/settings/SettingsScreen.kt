@@ -13,7 +13,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -31,12 +30,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import io.github.muelli.freistil.FreiStilIconButton
 import io.github.muelli.freistil.R
 import io.github.muelli.freistil.alarm.Libre3AlarmConfig
-import io.github.muelli.freistil.BackArrow
 import io.github.muelli.freistil.alarm.Libre3AlarmTestSound
 import io.github.muelli.freistil.alarm.Libre3AlarmLimits
 import io.github.muelli.freistil.broadcast.Libre3BroadcastChoice
@@ -397,9 +394,11 @@ private fun ExportSection(
 private fun TopRow(onBack: () -> Unit) {
     val back = stringResource(R.string.back)
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = back }) {
-            BackArrow()
-        }
+        FreiStilIconButton(
+            icon = R.drawable.ic_symbol_arrow_back,
+            label = back,
+            onClick = onBack,
+        )
         Text(stringResource(R.string.home_settings), style = MaterialTheme.typography.titleLarge)
     }
 }

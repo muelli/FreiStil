@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -19,10 +18,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import io.github.muelli.freistil.BackArrow
+import io.github.muelli.freistil.FreiStilIconButton
 import io.github.muelli.freistil.R
 
 // Lists at most this many file names.
@@ -65,9 +62,11 @@ fun ImportScreen(
 private fun TopRow(onBack: () -> Unit) {
     val back = stringResource(R.string.back)
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = back }) {
-            BackArrow()
-        }
+        FreiStilIconButton(
+            icon = R.drawable.ic_symbol_arrow_back,
+            label = back,
+            onClick = onBack,
+        )
         Text(stringResource(R.string.settings_key_material), style = MaterialTheme.typography.titleLarge)
     }
 }

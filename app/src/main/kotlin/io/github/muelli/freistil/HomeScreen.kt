@@ -27,7 +27,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -153,22 +152,30 @@ private fun TopRow(
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.weight(1f),
         )
-        IconButton(onClick = onLogbook, modifier = Modifier.semantics { contentDescription = logbook }) {
-            Text("✎", style = MaterialTheme.typography.titleLarge)
-        }
+        FreiStilIconButton(
+            icon = R.drawable.ic_symbol_edit_note,
+            label = logbook,
+            onClick = onLogbook,
+        )
         if (showSensorInfo) {
-            IconButton(onClick = onSensorInfo, modifier = Modifier.semantics { contentDescription = sensorInfo }) {
-                Text("ⓘ", style = MaterialTheme.typography.titleLarge)
-            }
+            FreiStilIconButton(
+                icon = R.drawable.ic_symbol_info,
+                label = sensorInfo,
+                onClick = onSensorInfo,
+            )
         }
         if (showStatistics) {
-            IconButton(onClick = onStatistics, modifier = Modifier.semantics { contentDescription = statistics }) {
-                Text("∑", style = MaterialTheme.typography.titleLarge)
-            }
+            FreiStilIconButton(
+                icon = R.drawable.ic_symbol_bar_chart,
+                label = statistics,
+                onClick = onStatistics,
+            )
         }
-        IconButton(onClick = onSettings, modifier = Modifier.semantics { contentDescription = settings }) {
-            Text("⚙", style = MaterialTheme.typography.titleLarge)
-        }
+        FreiStilIconButton(
+            icon = R.drawable.ic_symbol_settings,
+            label = settings,
+            onClick = onSettings,
+        )
     }
 }
 

@@ -13,7 +13,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -28,10 +27,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import io.github.muelli.freistil.BackArrow
+import io.github.muelli.freistil.FreiStilIconButton
 import io.github.muelli.freistil.R
 import io.github.muelli.freistil.store.reminders.Libre3Reminder
 import io.github.muelli.freistil.store.reminders.Libre3ReminderSchedule
@@ -75,9 +72,11 @@ fun ReminderEditorScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = back }) {
-                    BackArrow()
-                }
+                FreiStilIconButton(
+                    icon = R.drawable.ic_symbol_arrow_back,
+                    label = back,
+                    onClick = onBack,
+                )
                 Text(
                     stringResource(if (reminder == null) R.string.reminder_new_title else R.string.reminder_edit_title),
                     style = MaterialTheme.typography.titleLarge,
@@ -98,35 +97,31 @@ fun ReminderEditorScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
-                IconButton(
+                FreiStilIconButton(
+                    icon = R.drawable.ic_symbol_keyboard_double_arrow_left,
+                    label = earlierHour,
                     onClick = { draft = draft.copy(minuteOfDay = shiftMinuteOfDay(draft.minuteOfDay, -60)) },
-                    modifier = Modifier.semantics { contentDescription = earlierHour },
-                ) {
-                    Text("«", style = MaterialTheme.typography.titleLarge)
-                }
-                IconButton(
+                )
+                FreiStilIconButton(
+                    icon = R.drawable.ic_symbol_chevron_left,
+                    label = earlierMinutes,
                     onClick = { draft = draft.copy(minuteOfDay = shiftMinuteOfDay(draft.minuteOfDay, -5)) },
-                    modifier = Modifier.semantics { contentDescription = earlierMinutes },
-                ) {
-                    Text("‹", style = MaterialTheme.typography.titleLarge)
-                }
+                )
                 Text(
                     formatMinuteOfDay(draft.minuteOfDay, locale),
                     style = MaterialTheme.typography.headlineMedium,
                     modifier = Modifier.padding(horizontal = 8.dp),
                 )
-                IconButton(
+                FreiStilIconButton(
+                    icon = R.drawable.ic_symbol_chevron_right,
+                    label = laterMinutes,
                     onClick = { draft = draft.copy(minuteOfDay = shiftMinuteOfDay(draft.minuteOfDay, 5)) },
-                    modifier = Modifier.semantics { contentDescription = laterMinutes },
-                ) {
-                    Text("›", style = MaterialTheme.typography.titleLarge)
-                }
-                IconButton(
+                )
+                FreiStilIconButton(
+                    icon = R.drawable.ic_symbol_keyboard_double_arrow_right,
+                    label = laterHour,
                     onClick = { draft = draft.copy(minuteOfDay = shiftMinuteOfDay(draft.minuteOfDay, 60)) },
-                    modifier = Modifier.semantics { contentDescription = laterHour },
-                ) {
-                    Text("»", style = MaterialTheme.typography.titleLarge)
-                }
+                )
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DayOfWeek.entries.forEach { day ->

@@ -155,18 +155,30 @@ class TranslationReadyTest {
         assertNoEnglish("settings")
     }
 
+    // WP49b: the arrow vector mirrors itself.
+    private fun showBack(): androidx.compose.ui.unit.LayoutDirection {
+        var direction: androidx.compose.ui.unit.LayoutDirection? = null
+        compose.setContent {
+            direction = androidx.compose.ui.platform.LocalLayoutDirection.current
+            FreiStilTheme { SensorInfoScreen(null, 0L, onBack = {}) }
+        }
+        val back = RuntimeEnvironment.getApplication().getString(R.string.back)
+        compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf(back)))
+            .assertExists()
+        val arrow = RuntimeEnvironment.getApplication().getDrawable(R.drawable.ic_symbol_arrow_back)!!
+        assertThat(arrow.isAutoMirrored).isTrue()
+        return direction!!
+    }
+
     @Test
     @Config(qualifiers = "ar-rXB")
     fun theBackArrowPointsTheOtherWayInRightToLeft() {
-        compose.setContent { FreiStilTheme { SensorInfoScreen(null, 0L, onBack = {}) } }
-        compose.onNodeWithText("→").assertExists()
-        compose.onNodeWithText("←").assertDoesNotExist()
+        assertThat(showBack()).isEqualTo(androidx.compose.ui.unit.LayoutDirection.Rtl)
     }
 
     @Test
     fun theBackArrowPointsLeftInLeftToRight() {
-        compose.setContent { FreiStilTheme { SensorInfoScreen(null, 0L, onBack = {}) } }
-        compose.onNodeWithText("←").assertExists()
+        assertThat(showBack()).isEqualTo(androidx.compose.ui.unit.LayoutDirection.Ltr)
     }
 
     private companion object {

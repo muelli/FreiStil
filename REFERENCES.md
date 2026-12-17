@@ -20,6 +20,7 @@ PR refs were fetched as `refs/pull/<n>/head`; the hash below is what was fetched
 | DiaBLE | https://github.com/gui-dos/DiaBLE | HEAD | e6a909c88faeada49f461d30834174cd95db4042 | 2026-07-30 | MIT |
 | xDrip | https://github.com/NightscoutFoundation/xDrip | master | bc85cfc418577877addbec96b38029ccf442d050 | 2026-11-30 | GPL-3.0 |
 | KabelWacht | https://github.com/muelli/KabelWacht | HEAD | e3046a97dde8e27818326a8ddcd596120bc118e4 | 2026-11-30 | AGPL-3.0-or-later |
+| material-design-icons | https://github.com/google/material-design-icons | HEAD | 10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7 | 2026-10-23 | Apache-2.0 |
 
 Not code, not mirrored: JugglucoNG issue 3 (pannal/JugglucoNG#3), DiaBLE discussion 22, Juggluco discussion 304.
 
@@ -47,3 +48,9 @@ Source: LibreCRKit @ a86b92f (present in the pov-it mirror, branch `trio`).
 - Static scalar: not a file. 32 bytes in source, `Sources/LibreCRKit/Pairing/PhoneCert.swift:95-100`
   at a86b92f, zero-padded to a 70-byte window (lines 104-106). Same digits in
   AndroidAPS `crypto/Libre3PhoneCert.kt:120-122`.
+
+## Icons
+
+The Material Symbols vectors under `app/src/main/res/drawable/ic_symbol_*.xml` come from
+`symbols/android/` at google/material-design-icons 10ecc14. Each file is unchanged except
+the tint attribute, which uses `?android:attr/colorControlNormal` (no AppCompat).
