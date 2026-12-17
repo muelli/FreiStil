@@ -5,4 +5,8 @@
     <color name="freistil_background">#FFF7FBF1</color>
     <color name="widget_background">#FFF2F2F2</color>
     <color name="widget_text">#FF1C1B1F</color>
+    <!-- FreiStilColors.kt, light scheme: primaryContainer. -->
+    <color name="freistil_shortcut_background">#FFBCF0B4</color>
+    <!-- FreiStilColors.kt, light scheme: onPrimaryContainer. -->
+    <color name="freistil_shortcut_foreground">#FF245023</color>
 </resources>

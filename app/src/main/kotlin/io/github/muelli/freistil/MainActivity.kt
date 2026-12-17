@@ -164,8 +164,16 @@ private fun screenOf(destination: FreiStilDestination): Screen = when (destinati
 // One read. A null info means no sensor.
 private class SensorInfoLoad(val info: Libre3SensorInfo?)
 
-// A keyboard shortcut that changes the screen or refreshes the home screen.
-private enum class Libre3Shortcut { SETTINGS, SCAN, REFRESH }
+// A keyboard or launcher shortcut. It runs once, then clears.
+private enum class Libre3Shortcut { SETTINGS, SCAN, REFRESH, STATISTICS, LOGBOOK }
+
+// The launcher shortcut that an intent carries. Null for any other intent (D121).
+private fun launcherShortcutOf(intent: Intent?): Libre3Shortcut? = when (intent?.action) {
+    Libre3LauncherShortcuts.ACTION_SCAN -> Libre3Shortcut.SCAN
+    Libre3LauncherShortcuts.ACTION_STATISTICS -> Libre3Shortcut.STATISTICS
+    Libre3LauncherShortcuts.ACTION_LOGBOOK -> Libre3Shortcut.LOGBOOK
+    else -> null
+}
 
 // The system picker shows these types. Some file managers label a ZIP as one of them.
 private val ZIP_TYPES = arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")
@@ -337,6 +345,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // The shortcut service call blocks. It runs off the main thread.
+        lifecycleScope.launch(Dispatchers.IO) { Libre3LauncherShortcuts.publish(this@MainActivity, BuildConfig.DEMO) }
+        // A rotation gets the same intent again. Only a fresh start runs its action.
+        if (savedInstanceState == null) launcherShortcutOf(intent)?.let { pendingShortcut = it }
         setContent {
             // The wallpaper switch changes the theme at once (D117).
             var dynamicColor by remember { mutableStateOf(settings.dynamicColor) }
@@ -352,6 +364,12 @@ class MainActivity : ComponentActivity() {
             }
         }
         Libre3ReminderGraph.requestRescheduleAll(this)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        launcherShortcutOf(intent)?.let { pendingShortcut = it }
     }
 
     override fun onStart() {
@@ -557,6 +575,14 @@ class MainActivity : ComponentActivity() {
                     screen = Screen.SCAN
                 }
                 Libre3Shortcut.REFRESH -> refreshTick++
+                Libre3Shortcut.STATISTICS -> {
+                    if (screen == Screen.SCAN) leaveScan()
+                    screen = Screen.STATS
+                }
+                Libre3Shortcut.LOGBOOK -> {
+                    if (screen == Screen.SCAN) leaveScan()
+                    screen = Screen.LOGBOOK
+                }
             }
             pendingShortcut = null
         }

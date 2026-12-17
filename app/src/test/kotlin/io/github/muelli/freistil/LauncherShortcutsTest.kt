@@ -6,18 +6,25 @@ package io.github.muelli.freistil
 import android.content.Intent
 import android.content.pm.ShortcutManager
 import android.graphics.drawable.AdaptiveIconDrawable
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
-import androidx.test.platform.app.InstrumentationRegistry
 import com.google.common.truth.Truth.assertThat
+import org.junit.After
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 
 private val app get() = RuntimeEnvironment.getApplication()
@@ -39,7 +46,8 @@ class LauncherShortcutsTest {
 
     @Test
     fun theAppPublishesThreeShortcuts() {
-        compose.waitForIdle()
+        // The app sets them off the main thread.
+        compose.waitUntil(timeoutMillis = 10_000) { shortcuts().isNotEmpty() }
         val list = shortcuts()
         assertThat(list.map { it.id }).containsExactly("scan", "statistics", "logbook").inOrder()
         assertThat(list.map { it.shortLabel.toString() })
@@ -65,40 +73,68 @@ class LauncherShortcutsTest {
             assertThat((icon as AdaptiveIconDrawable).monochrome).isNotNull()
         }
     }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi")
+class LauncherShortcutsRunningAppTest {
+
+    private val compose = createEmptyComposeRule()
+
+    @get:Rule
+    val rules: RuleChain = RuleChain.outerRule(MainActivityTest.NoSensorGraph()).around(compose)
+
+    // It pauses and resumes for onNewIntent.
+    private lateinit var controller: ActivityController<MainActivity>
+
+    @Before
+    fun start() {
+        controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        waitForText("No sensor connected")
+    }
+
+    @After
+    fun stop() {
+        controller.pause().stop().destroy()
+    }
+
+    private fun waitForText(text: String) =
+        compose.waitUntil(timeoutMillis = 10_000) { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
+
+    private fun navItem(label: String) = compose.onNode(
+        hasText(label) and hasClickAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected),
+    )
 
     private fun deliver(action: String) {
-        compose.waitForIdle()
-        InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(compose.activity, shortcutIntent(action))
-        }
+        controller.newIntent(shortcutIntent(action))
         compose.waitForIdle()
     }
 
     @Test
-    fun theLogbookShortcutOpensTheLogbookInTheRunningApp() {
+    fun theLogbookShortcutOpensTheLogbook() {
         deliver(Libre3LauncherShortcuts.ACTION_LOGBOOK)
-        compose.waitForText("No notes yet")
-        compose.navItem("Logbook").assertIsSelected()
+        waitForText("No notes yet")
+        navItem("Logbook").assertIsSelected()
     }
 
     @Test
-    fun theStatisticsShortcutOpensTheStatisticsInTheRunningApp() {
+    fun theStatisticsShortcutOpensTheStatistics() {
         deliver(Libre3LauncherShortcuts.ACTION_STATISTICS)
-        compose.waitForText("7 days")
-        compose.navItem("Statistics").assertIsSelected()
+        waitForText("7 days")
+        navItem("Statistics").assertIsSelected()
     }
 
     @Test
-    fun theScanShortcutOpensTheScanScreenInTheRunningApp() {
+    fun theScanShortcutOpensTheScanScreen() {
         deliver(Libre3LauncherShortcuts.ACTION_SCAN)
-        compose.waitForText("A new sensor starts its 14 days at the first scan.")
+        waitForText("A new sensor starts its 14 days at the first scan.")
     }
 
     @Test
     fun anUnknownActionLeavesTheHomeScreen() {
         deliver("io.github.muelli.freistil.action.UNKNOWN")
-        compose.waitForText("No sensor connected")
-        compose.navItem("Home").assertIsSelected()
+        compose.waitForIdle()
+        navItem("Home").assertIsSelected()
     }
 }
 
@@ -115,7 +151,7 @@ class LauncherShortcutsColdStartTest {
     fun aColdStartFromTheStatisticsShortcutOpensTheStatistics() {
         ActivityScenario.launch<MainActivity>(shortcutIntent(Libre3LauncherShortcuts.ACTION_STATISTICS)).use {
             compose.waitUntil(timeoutMillis = 10_000) {
-                compose.onAllNodes(androidx.compose.ui.test.hasText("7 days")).fetchSemanticsNodes().isNotEmpty()
+                compose.onAllNodes(hasText("7 days")).fetchSemanticsNodes().isNotEmpty()
             }
         }
     }
@@ -124,7 +160,7 @@ class LauncherShortcutsColdStartTest {
     fun aColdStartFromTheLogbookShortcutOpensTheLogbook() {
         ActivityScenario.launch<MainActivity>(shortcutIntent(Libre3LauncherShortcuts.ACTION_LOGBOOK)).use {
             compose.waitUntil(timeoutMillis = 10_000) {
-                compose.onAllNodes(androidx.compose.ui.test.hasText("No notes yet")).fetchSemanticsNodes().isNotEmpty()
+                compose.onAllNodes(hasText("No notes yet")).fetchSemanticsNodes().isNotEmpty()
             }
         }
     }

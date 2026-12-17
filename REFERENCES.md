@@ -54,3 +54,6 @@ Source: LibreCRKit @ a86b92f (present in the pov-it mirror, branch `trio`).
 The Material Symbols vectors under `app/src/main/res/drawable/ic_symbol_*.xml` come from
 `symbols/android/` at google/material-design-icons 10ecc14. Each file is unchanged except
 the tint attribute, which uses `?android:attr/colorControlNormal` (no AppCompat).
+
+The launcher shortcut glyphs `app/src/main/res/drawable/ic_shortcut_glyph_*.xml` come from the same
+source and commit, with the tint removed and a fixed fill colour (`freistil_shortcut_foreground`).

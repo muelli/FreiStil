@@ -4,6 +4,7 @@
 package io.github.muelli.freistil.demo
 
 import android.content.pm.ShortcutManager
+import android.os.Looper
 import androidx.test.core.app.ActivityScenario
 import com.google.common.truth.Truth.assertThat
 import io.github.muelli.freistil.MainActivity
@@ -11,6 +12,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -21,6 +23,12 @@ class DemoShortcutsTest {
     fun theDemoOffersNoScanShortcut() {
         ActivityScenario.launch(MainActivity::class.java).use {
             val manager = RuntimeEnvironment.getApplication().getSystemService(ShortcutManager::class.java)
+            // The app sets them off the main thread.
+            val end = System.currentTimeMillis() + 10_000
+            while (manager.dynamicShortcuts.isEmpty() && System.currentTimeMillis() < end) {
+                shadowOf(Looper.getMainLooper()).idle()
+                Thread.sleep(50)
+            }
             val ids = manager.dynamicShortcuts.sortedBy { it.rank }.map { it.id }
             assertThat(ids).containsExactly("statistics", "logbook").inOrder()
         }

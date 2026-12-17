@@ -66,9 +66,13 @@ precedence = "override"
 SPDX-FileCopyrightText = "2007 Free Software Foundation, Inc. <https://fsf.org/>"
 SPDX-License-Identifier = "AGPL-3.0-or-later"
 
-# Material Symbols from google/material-design-icons @ 10ecc14, one tint attribute changed.
+# Material Symbols from google/material-design-icons @ 10ecc14. The tint attribute is removed
+# or replaced. The shortcut glyphs have a fixed fill colour instead of a tint.
 [[annotations]]
-path = ["app/src/main/res/drawable/ic_symbol_*.xml"]
+path = [
+    "app/src/main/res/drawable/ic_symbol_*.xml",
+    "app/src/main/res/drawable/ic_shortcut_glyph_*.xml",
+]
 precedence = "override"
 SPDX-FileCopyrightText = "Google LLC"
 SPDX-License-Identifier = "Apache-2.0"
