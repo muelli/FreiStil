@@ -61,7 +61,7 @@ class CaptionBarTest {
 }
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w1280dp-h800dp-mdpi-night")
+@Config(sdk = [35], qualifiers = "w1280dp-h800dp-night-mdpi")
 class DarkCaptionBarTest {
 
     private val compose = createAndroidComposeRule<MainActivity>()

@@ -3,11 +3,13 @@ package io.github.muelli.freistil
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.KeyboardShortcutGroup
 import android.view.KeyboardShortcutInfo
 import android.view.Menu
+import android.view.WindowInsetsController
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -28,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -338,6 +341,7 @@ class MainActivity : ComponentActivity() {
             // The wallpaper switch changes the theme at once (D117).
             var dynamicColor by remember { mutableStateOf(settings.dynamicColor) }
             FreiStilTheme(dynamicColor = dynamicColor) {
+                CaptionBarAppearance()
                 MainContent(
                     dynamicColor = dynamicColor,
                     onDynamicColor = {
@@ -528,6 +532,9 @@ class MainActivity : ComponentActivity() {
         val width = Libre3WindowWidth.of(LocalConfiguration.current.screenWidthDp)
         val showPanes = width >= Libre3WindowWidth.EXPANDED &&
             (screen == Screen.HOME || screen == Screen.STATS)
+        // From 1600 dp the logbook joins as a third pane (D117).
+        val threePanes = width >= Libre3WindowWidth.EXTRA_LARGE &&
+            (screen == Screen.HOME || screen == Screen.STATS || screen == Screen.LOGBOOK)
         // The bar or the rail. The sensor item shows when the home screen has its details button.
         val items = FreiStilDestination.entries.filter { it != FreiStilDestination.SENSOR || ui.hasSensor }
         val selected = destinationOf(screen, importFrom)
@@ -555,7 +562,7 @@ class MainActivity : ComponentActivity() {
         }
 
         // Read the store for home and its pane.
-        if (screen == Screen.HOME || showPanes) {
+        if (screen == Screen.HOME || showPanes || threePanes) {
             LaunchedEffect(warmup, unit, span, endMs, refreshTick) {
                 while (true) {
                     val window = Libre3GraphWindow(span, endMs)
@@ -596,7 +603,7 @@ class MainActivity : ComponentActivity() {
                 HomeScreen(
                     ui,
                     modifier,
-                    showStatistics = !showPanes,
+                    showStatistics = !(showPanes || threePanes),
                     onScan = {
                         openScan()
                         screen = Screen.SCAN
@@ -620,6 +627,33 @@ class MainActivity : ComponentActivity() {
                             graphToMs = to,
                         )
                     },
+                )
+            }
+            val logbook: @Composable (Modifier) -> Unit = { modifier ->
+                LogbookPane(
+                    revision = noteRevision,
+                    onAdd = {
+                        editing = null
+                        screen = Screen.NOTE
+                    },
+                    onOpen = {
+                        editing = it
+                        screen = Screen.NOTE
+                    },
+                    onBack = back,
+                    onWritten = { noteRevision++ },
+                    modifier = modifier,
+                )
+            }
+            val statistics: @Composable (Modifier) -> Unit = { modifier ->
+                StatisticsPane(
+                    range = statsRange,
+                    onRange = { statsRange = it },
+                    unit = unit,
+                    refreshTick = refreshTick,
+                    showBack = false,
+                    onBack = back,
+                    modifier = modifier,
                 )
             }
             val page: @Composable () -> Unit = {
@@ -659,33 +693,7 @@ class MainActivity : ComponentActivity() {
                         }
                         loaded?.let { SensorInfoScreen(it.info, nowMs, onBack = back, showBack = false) }
                     }
-                    Screen.LOGBOOK -> {
-                        // Read off the main thread.
-                        val notes by produceState<List<Libre3Note>?>(null, noteRevision) {
-                            value = withContext(Dispatchers.IO) { loadNotes() }
-                        }
-                        notes?.let { list ->
-                            LogbookScreen(
-                                notes = list,
-                                onAdd = {
-                                    editing = null
-                                    screen = Screen.NOTE
-                                },
-                                onOpen = {
-                                    editing = it
-                                    screen = Screen.NOTE
-                                },
-                                onBack = back,
-                                showBack = false,
-                                onDelete = { note ->
-                                    writeNote(
-                                        write = { notesStore().delete(note.id) },
-                                        done = { noteRevision++ },
-                                    )
-                                },
-                            )
-                        }
-                    }
+                    Screen.LOGBOOK -> logbook(Modifier)
                     Screen.NOTE -> {
                         // The clock is read when the editor opens.
                         val now = remember { System.currentTimeMillis() }
@@ -922,19 +930,15 @@ class MainActivity : ComponentActivity() {
             // Content without bar or rail. Caller sizes it.
             val content: @Composable (Modifier) -> Unit = { modifier ->
                 when {
+                    threePanes -> ThreePane(
+                        start = { home(it) },
+                        middle = statistics,
+                        end = { logbook(it) },
+                        modifier = modifier,
+                    )
                     showPanes -> TwoPane(
                         start = { home(it) },
-                        end = {
-                            StatisticsPane(
-                                range = statsRange,
-                                onRange = { statsRange = it },
-                                unit = unit,
-                                refreshTick = refreshTick,
-                                showBack = false,
-                                onBack = back,
-                                modifier = it,
-                            )
-                        },
+                        end = statistics,
                         modifier = modifier,
                     )
                     screen == Screen.HOME -> home(modifier)
@@ -963,6 +967,55 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    @Composable
+    private fun LogbookPane(
+        revision: Int,
+        onAdd: () -> Unit,
+        onOpen: (Libre3Note) -> Unit,
+        onBack: () -> Unit,
+        onWritten: () -> Unit,
+        modifier: Modifier = Modifier,
+    ) {
+        // Read off the main thread. Pane and page share this code.
+        val notes by produceState<List<Libre3Note>?>(null, revision) {
+            value = withContext(Dispatchers.IO) { loadNotes() }
+        }
+        notes?.let { list ->
+            LogbookScreen(
+                notes = list,
+                onAdd = onAdd,
+                onOpen = onOpen,
+                onBack = onBack,
+                showBack = false,
+                onDelete = { note ->
+                    writeNote(
+                        write = { notesStore().delete(note.id) },
+                        done = onWritten,
+                    )
+                },
+                modifier = modifier,
+            )
+        }
+    }
+
+    @Composable
+    private fun CaptionBarAppearance() {
+        val dark = isSystemInDarkTheme()
+        // Caption buttons follow the theme (D117).
+        SideEffect { applyCaptionBarAppearance(light = !dark) }
+    }
+
+    // API 35 only. The app draws under the bar.
+    private fun applyCaptionBarAppearance(light: Boolean) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return
+        val controller = window.insetsController ?: return
+        val transparent = WindowInsetsController.APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND
+        val lightCaption = WindowInsetsController.APPEARANCE_LIGHT_CAPTION_BARS
+        // The mask also clears the light flag on the dark theme.
+        val value = if (light) transparent or lightCaption else transparent
+        controller.setSystemBarsAppearance(value, transparent or lightCaption)
     }
 
     // Statistics for the screen or a pane.

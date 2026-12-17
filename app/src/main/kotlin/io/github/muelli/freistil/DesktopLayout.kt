@@ -50,6 +50,23 @@ fun TwoPane(
     }
 }
 
+@Composable
+fun ThreePane(
+    start: @Composable (Modifier) -> Unit,
+    middle: @Composable (Modifier) -> Unit,
+    end: @Composable (Modifier) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // Equal widths. Dividers between panes.
+    Row(modifier = modifier.fillMaxSize()) {
+        start(Modifier.weight(1f).fillMaxHeight())
+        VerticalDivider()
+        middle(Modifier.weight(1f).fillMaxHeight())
+        VerticalDivider()
+        end(Modifier.weight(1f).fillMaxHeight())
+    }
+}
+
 // Limits the width. The content stays centred.
 @Composable
 fun ReadableWidth(content: @Composable () -> Unit) {
