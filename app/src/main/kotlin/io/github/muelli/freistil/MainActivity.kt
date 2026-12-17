@@ -391,6 +391,8 @@ class MainActivity : ComponentActivity() {
         group.addItem(KeyboardShortcutInfo(getString(R.string.home_settings), KeyEvent.KEYCODE_COMMA, KeyEvent.META_CTRL_ON))
         group.addItem(KeyboardShortcutInfo(getString(R.string.home_scan_sensor), KeyEvent.KEYCODE_N, KeyEvent.META_CTRL_ON))
         group.addItem(KeyboardShortcutInfo(getString(R.string.shortcut_refresh), KeyEvent.KEYCODE_F5, 0))
+        group.addItem(KeyboardShortcutInfo(getString(R.string.back), KeyEvent.KEYCODE_ESCAPE, 0))
+        group.addItem(KeyboardShortcutInfo(getString(R.string.shortcut_show), KeyEvent.KEYCODE_SLASH, KeyEvent.META_CTRL_ON))
         data.add(group)
     }
 
@@ -405,12 +407,16 @@ class MainActivity : ComponentActivity() {
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean =
         isShortcut(event) || super.onKeyUp(keyCode, event)
 
-    // Ctrl keys must not come with Alt, Shift or Meta. F5 must come alone.
+    // Ctrl keys come without Alt, Shift or Meta.
     private fun isShortcut(event: KeyEvent): Boolean {
         val ctrlOnly = event.isCtrlPressed && !event.isAltPressed && !event.isShiftPressed && !event.isMetaPressed
         return when (event.keyCode) {
-            KeyEvent.KEYCODE_E, KeyEvent.KEYCODE_L, KeyEvent.KEYCODE_COMMA, KeyEvent.KEYCODE_N -> ctrlOnly
+            KeyEvent.KEYCODE_E, KeyEvent.KEYCODE_L, KeyEvent.KEYCODE_COMMA, KeyEvent.KEYCODE_N,
+            KeyEvent.KEYCODE_SLASH,
+            -> ctrlOnly
             KeyEvent.KEYCODE_F5 -> event.hasNoModifiers()
+            // On home, Esc must not close the app.
+            KeyEvent.KEYCODE_ESCAPE -> event.hasNoModifiers() && onBackPressedDispatcher.hasEnabledCallbacks()
             else -> false
         }
     }
@@ -422,6 +428,8 @@ class MainActivity : ComponentActivity() {
             KeyEvent.KEYCODE_COMMA -> pendingShortcut = Libre3Shortcut.SETTINGS
             KeyEvent.KEYCODE_N -> pendingShortcut = Libre3Shortcut.SCAN
             KeyEvent.KEYCODE_F5 -> pendingShortcut = Libre3Shortcut.REFRESH
+            KeyEvent.KEYCODE_ESCAPE -> onBackPressedDispatcher.onBackPressed()
+            KeyEvent.KEYCODE_SLASH -> requestShowKeyboardShortcuts()
         }
     }
 
