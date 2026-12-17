@@ -4,7 +4,6 @@ package io.github.muelli.freistil.keymaterial
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,11 +14,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import io.github.muelli.freistil.FreiStilIconButton
+import io.github.muelli.freistil.FreiStilTopBar
 import io.github.muelli.freistil.R
 
 // Lists at most this many file names.
@@ -40,34 +38,26 @@ fun ImportScreen(
         MaterialTheme.colorScheme.onSurface
     }
     Surface(modifier = modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            TopRow(onBack)
-            Text(stringResource(R.string.import_explain), style = MaterialTheme.typography.bodyLarge)
-            Text(stateText(state), style = MaterialTheme.typography.titleMedium, color = color)
-            val canChoose = state !is Libre3ImportState.Checking && state != Libre3ImportState.Done
-            if (canChoose) {
-                Button(onClick = onChoose) { Text(stringResource(R.string.import_choose)) }
-            }
-            if (state == Libre3ImportState.Done) {
-                Button(onClick = onRestart) { Text(stringResource(R.string.import_restart)) }
+        Column(modifier = Modifier.fillMaxSize()) {
+            FreiStilTopBar(
+                title = stringResource(R.string.settings_key_material),
+                onBack = onBack,
+            )
+            Column(
+                modifier = Modifier.fillMaxWidth().weight(1f).padding(16.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Text(stringResource(R.string.import_explain), style = MaterialTheme.typography.bodyLarge)
+                Text(stateText(state), style = MaterialTheme.typography.titleMedium, color = color)
+                val canChoose = state !is Libre3ImportState.Checking && state != Libre3ImportState.Done
+                if (canChoose) {
+                    Button(onClick = onChoose) { Text(stringResource(R.string.import_choose)) }
+                }
+                if (state == Libre3ImportState.Done) {
+                    Button(onClick = onRestart) { Text(stringResource(R.string.import_restart)) }
+                }
             }
         }
-    }
-}
-
-@Composable
-private fun TopRow(onBack: () -> Unit) {
-    val back = stringResource(R.string.back)
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        FreiStilIconButton(
-            icon = R.drawable.ic_symbol_arrow_back,
-            label = back,
-            onClick = onBack,
-        )
-        Text(stringResource(R.string.settings_key_material), style = MaterialTheme.typography.titleLarge)
     }
 }
 

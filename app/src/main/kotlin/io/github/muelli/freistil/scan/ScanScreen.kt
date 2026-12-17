@@ -4,7 +4,6 @@ package io.github.muelli.freistil.scan
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,11 +14,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import io.github.muelli.freistil.FreiStilIconButton
+import io.github.muelli.freistil.FreiStilTopBar
 import io.github.muelli.freistil.R
 
 /** Draws the scan screen. The state is computed before this call. */
@@ -37,31 +35,23 @@ fun ScanScreen(
         MaterialTheme.colorScheme.onSurface
     }
     Surface(modifier = modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            TopRow(onBack)
-            Text(stringResource(R.string.scan_warning_new), style = MaterialTheme.typography.bodyLarge)
-            Text(stringResource(R.string.scan_warning_takeover), style = MaterialTheme.typography.bodyLarge)
-            Text(stateText(state), style = MaterialTheme.typography.titleMedium, color = stateColor)
-            if (state == Libre3ScanState.KeyMaterialMissing && onImport != null) {
-                OutlinedButton(onClick = onImport) { Text(stringResource(R.string.import_key_material)) }
+        Column(modifier = Modifier.fillMaxSize()) {
+            FreiStilTopBar(
+                title = stringResource(R.string.scan_title),
+                onBack = onBack,
+            )
+            Column(
+                modifier = Modifier.fillMaxWidth().weight(1f).padding(16.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Text(stringResource(R.string.scan_warning_new), style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.scan_warning_takeover), style = MaterialTheme.typography.bodyLarge)
+                Text(stateText(state), style = MaterialTheme.typography.titleMedium, color = stateColor)
+                if (state == Libre3ScanState.KeyMaterialMissing && onImport != null) {
+                    OutlinedButton(onClick = onImport) { Text(stringResource(R.string.import_key_material)) }
+                }
             }
         }
-    }
-}
-
-@Composable
-private fun TopRow(onBack: () -> Unit) {
-    val back = stringResource(R.string.back)
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        FreiStilIconButton(
-            icon = R.drawable.ic_symbol_arrow_back,
-            label = back,
-            onClick = onBack,
-        )
-        Text(stringResource(R.string.scan_title), style = MaterialTheme.typography.titleLarge)
     }
 }
 

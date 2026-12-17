@@ -41,8 +41,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import io.github.muelli.freistil.FreiStilIconButton
 import io.github.muelli.freistil.FreiStilTheme
+import io.github.muelli.freistil.FreiStilTopBar
 import io.github.muelli.freistil.R
 import io.github.muelli.freistil.ui.Libre3GlucoseFormat
 import io.github.muelli.freistil.ui.Libre3GlucoseUnit
@@ -77,38 +77,28 @@ fun StatsScreen(
     // The configuration locale is observed. Locale.getDefault() is not.
     val locale = LocalConfiguration.current.locales[0]
     Surface(modifier = modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            TopRow(onBack, showBack)
-            RangeChips(range, onRange)
-            Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                when {
-                    data == null -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-                    data.readingCount == 0 -> Text(
-                        stringResource(R.string.stats_empty),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                    else -> Values(data, unit, locale)
+        Column(modifier = Modifier.fillMaxSize()) {
+            FreiStilTopBar(
+                title = stringResource(R.string.stats_title),
+                onBack = if (showBack) onBack else null,
+            )
+            Column(
+                modifier = Modifier.fillMaxWidth().weight(1f).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                RangeChips(range, onRange)
+                Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                    when {
+                        data == null -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                        data.readingCount == 0 -> Text(
+                            stringResource(R.string.stats_empty),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                        else -> Values(data, unit, locale)
+                    }
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun TopRow(onBack: () -> Unit, showBack: Boolean) {
-    val back = stringResource(R.string.back)
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        if (showBack) {
-            FreiStilIconButton(
-                icon = R.drawable.ic_symbol_arrow_back,
-                label = back,
-                onClick = onBack,
-            )
-        }
-        Text(stringResource(R.string.stats_title), style = MaterialTheme.typography.titleLarge)
     }
 }
 
@@ -330,7 +320,8 @@ private fun AgpChart(data: Libre3StatsData, unit: Libre3GlucoseUnit, locale: Loc
             val gridWidth = stroke / 2f
             val dash = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 4.dp.toPx()))
             fun yPosition(valueMgdl: Double): Float =
-                size.height * (1f - ((valueMgdl - yAxis.minimumMgdl) / (yAxis.maximumMgdl - yAxis.minimumMgdl)).toFloat())
+                size.height *
+                    (1f - ((valueMgdl - yAxis.minimumMgdl) / (yAxis.maximumMgdl - yAxis.minimumMgdl)).toFloat())
 
             fun xPosition(hour: Int): Float = size.width * hour / 24f
 
@@ -394,7 +385,11 @@ private fun AgpChart(data: Libre3StatsData, unit: Libre3GlucoseUnit, locale: Loc
                     Offset(xPosition(point.hour), yPosition(point.p90Mgdl)),
                     strokeWidth = stroke,
                 )
-                drawCircle(medianColor, radius = stroke, center = Offset(xPosition(point.hour), yPosition(point.medianMgdl)))
+                drawCircle(
+                    medianColor,
+                    radius = stroke,
+                    center = Offset(xPosition(point.hour), yPosition(point.medianMgdl)),
+                )
             }
         }
         Column(

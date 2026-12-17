@@ -31,7 +31,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import io.github.muelli.freistil.FreiStilIconButton
+import io.github.muelli.freistil.FreiStilTopBar
 import io.github.muelli.freistil.R
 import io.github.muelli.freistil.alarm.Libre3AlarmConfig
 import io.github.muelli.freistil.alarm.Libre3AlarmTestSound
@@ -78,46 +78,51 @@ fun SettingsScreen(
     showBack: Boolean = true,
 ) {
     Surface(modifier = modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            TopRow(onBack, showBack)
-            Text(stringResource(R.string.settings_unit), style = MaterialTheme.typography.titleMedium)
-            Libre3GlucoseUnit.entries.forEach { choice ->
-                ChoiceRow(
-                    label = Libre3GlucoseFormat.label(choice),
-                    selected = choice == unit,
-                    onClick = { onUnit(choice) },
-                )
-            }
-            Text(stringResource(R.string.settings_log_level), style = MaterialTheme.typography.titleMedium)
-            Libre3LogLevel.entries.forEach { level ->
-                ChoiceRow(
-                    label = level.name,
-                    selected = level == logLevel,
-                    onClick = { onLogLevel(level) },
-                )
-            }
-            dynamicColor?.let {
-                Text(stringResource(R.string.settings_appearance), style = MaterialTheme.typography.titleMedium)
-                SwitchRow(stringResource(R.string.settings_dynamic_color), it, true, onDynamicColor)
-            }
-            // Placed before the long sections. Its title shows without a scroll (D71).
-            broadcast?.let { BroadcastSection(it, onBroadcast) }
-            alarms?.let { AlarmSection(it, unit, onAlarms) }
-            targetRange?.let { TargetSection(it, unit, onTargetRange) }
-            onTestSound?.let { AlarmSoundSection(it) }
-            keyMaterial?.let { KeyMaterialSection(it, onImport) }
-            accountId?.let { AccountSection(it, onAccountId) }
-            if (onExportReadings != null || onExportLog != null || onShareReadings != null || onShareLog != null ||
-                onExportNotes != null
+        Column(modifier = Modifier.fillMaxSize()) {
+            FreiStilTopBar(
+                title = stringResource(R.string.home_settings),
+                onBack = if (showBack) onBack else null,
+            )
+            Column(
+                modifier = Modifier.fillMaxWidth().weight(1f).padding(16.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                ExportSection(onExportReadings, onExportLog, onShareReadings, onShareLog, onExportNotes)
+                Text(stringResource(R.string.settings_unit), style = MaterialTheme.typography.titleMedium)
+                Libre3GlucoseUnit.entries.forEach { choice ->
+                    ChoiceRow(
+                        label = Libre3GlucoseFormat.label(choice),
+                        selected = choice == unit,
+                        onClick = { onUnit(choice) },
+                    )
+                }
+                Text(stringResource(R.string.settings_log_level), style = MaterialTheme.typography.titleMedium)
+                Libre3LogLevel.entries.forEach { level ->
+                    ChoiceRow(
+                        label = level.name,
+                        selected = level == logLevel,
+                        onClick = { onLogLevel(level) },
+                    )
+                }
+                dynamicColor?.let {
+                    Text(stringResource(R.string.settings_appearance), style = MaterialTheme.typography.titleMedium)
+                    SwitchRow(stringResource(R.string.settings_dynamic_color), it, true, onDynamicColor)
+                }
+                // Before long sections. No scroll for title (D71).
+                broadcast?.let { BroadcastSection(it, onBroadcast) }
+                alarms?.let { AlarmSection(it, unit, onAlarms) }
+                targetRange?.let { TargetSection(it, unit, onTargetRange) }
+                onTestSound?.let { AlarmSoundSection(it) }
+                keyMaterial?.let { KeyMaterialSection(it, onImport) }
+                accountId?.let { AccountSection(it, onAccountId) }
+                if (onExportReadings != null || onExportLog != null || onShareReadings != null || onShareLog != null ||
+                    onExportNotes != null
+                ) {
+                    ExportSection(onExportReadings, onExportLog, onShareReadings, onShareLog, onExportNotes)
+                }
+                // The reminders sit with the export buttons. Without a handler the button is hidden.
+                onReminders?.let { OutlinedButton(onClick = it) { Text(stringResource(R.string.reminders_title)) } }
+                health?.let { HealthSection(it, onHealthWrite, onHealthShowOthers) }
             }
-            // The reminders sit with the export buttons. Without a handler the button is hidden.
-            onReminders?.let { OutlinedButton(onClick = it) { Text(stringResource(R.string.reminders_title)) } }
-            health?.let { HealthSection(it, onHealthWrite, onHealthShowOthers) }
         }
     }
 }
@@ -389,21 +394,6 @@ private fun ExportSection(
     }
     if (onShareLog != null) {
         OutlinedButton(onClick = onShareLog) { Text(stringResource(R.string.share_log)) }
-    }
-}
-
-@Composable
-private fun TopRow(onBack: () -> Unit, showBack: Boolean) {
-    val back = stringResource(R.string.back)
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        if (showBack) {
-            FreiStilIconButton(
-                icon = R.drawable.ic_symbol_arrow_back,
-                label = back,
-                onClick = onBack,
-            )
-        }
-        Text(stringResource(R.string.home_settings), style = MaterialTheme.typography.titleLarge)
     }
 }
 

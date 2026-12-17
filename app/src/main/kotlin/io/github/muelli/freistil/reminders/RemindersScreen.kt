@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.muelli.freistil.FreiStilIconButton
+import io.github.muelli.freistil.FreiStilTopBar
 import io.github.muelli.freistil.R
 import io.github.muelli.freistil.store.reminders.Libre3Reminder
 import java.time.DayOfWeek
@@ -38,36 +39,31 @@ fun RemindersScreen(
 ) {
     // The configuration locale is observed.
     val locale = LocalConfiguration.current.locales[0]
-    val back = stringResource(R.string.back)
     val add = stringResource(R.string.reminders_add)
     Surface(modifier = modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                FreiStilIconButton(
-                    icon = R.drawable.ic_symbol_arrow_back,
-                    label = back,
-                    onClick = onBack,
-                )
-                Text(
-                    stringResource(R.string.reminders_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.weight(1f),
-                )
-                FreiStilIconButton(
-                    icon = R.drawable.ic_symbol_add,
-                    label = add,
-                    onClick = onAdd,
-                )
-            }
-            if (reminders.isEmpty()) {
-                Text(stringResource(R.string.reminders_empty), style = MaterialTheme.typography.bodyLarge)
-            } else {
-                LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                    items(reminders, key = { it.id }) { reminder ->
-                        ReminderRow(reminder, locale, onOpen, onEnabled)
+        Column(modifier = Modifier.fillMaxSize()) {
+            FreiStilTopBar(
+                title = stringResource(R.string.reminders_title),
+                onBack = onBack,
+                actions = {
+                    FreiStilIconButton(
+                        icon = R.drawable.ic_symbol_add,
+                        label = add,
+                        onClick = onAdd,
+                    )
+                },
+            )
+            Column(
+                modifier = Modifier.fillMaxWidth().weight(1f).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                if (reminders.isEmpty()) {
+                    Text(stringResource(R.string.reminders_empty), style = MaterialTheme.typography.bodyLarge)
+                } else {
+                    LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                        items(reminders, key = { it.id }) { reminder ->
+                            ReminderRow(reminder, locale, onOpen, onEnabled)
+                        }
                     }
                 }
             }

@@ -133,6 +133,7 @@ class PhoneNavigationTest {
     @Test
     fun anEditorHidesTheBarAndHasBack() {
         compose.navItem("Logbook").performClick()
+        compose.waitForText("No notes yet")
         compose.onNodeWithContentDescription("Add note").performClick()
         compose.waitForIdle()
         assertThat(compose.navItemCount("Home")).isEqualTo(0)
@@ -205,6 +206,7 @@ class TabletNavigationTest {
     @Test
     fun theRailStaysOnAnEditor() {
         compose.navItem("Logbook").performClick()
+        compose.waitForText("No notes yet")
         compose.onNodeWithContentDescription("Add note").performClick()
         compose.waitForIdle()
         // The editor belongs to the logbook.

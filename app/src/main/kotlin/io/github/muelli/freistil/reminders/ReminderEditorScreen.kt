@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.muelli.freistil.FreiStilIconButton
+import io.github.muelli.freistil.FreiStilTopBar
 import io.github.muelli.freistil.R
 import io.github.muelli.freistil.store.reminders.Libre3Reminder
 import io.github.muelli.freistil.store.reminders.Libre3ReminderSchedule
@@ -60,95 +61,91 @@ fun ReminderEditorScreen(
     // Check the trimmed label.
     val candidate = draft.copy(label = draft.label.trim())
     val valid = Libre3ReminderSchedule.isValid(candidate)
-    val back = stringResource(R.string.back)
     val earlierHour = stringResource(R.string.reminder_earlier_hour)
     val laterHour = stringResource(R.string.reminder_later_hour)
     val earlierMinutes = stringResource(R.string.reminder_earlier_minutes)
     val laterMinutes = stringResource(R.string.reminder_later_minutes)
     val errorText: @Composable () -> Unit = { Text(stringResource(R.string.reminder_label_invalid)) }
     Surface(modifier = modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                FreiStilIconButton(
-                    icon = R.drawable.ic_symbol_arrow_back,
-                    label = back,
-                    onClick = onBack,
-                )
-                Text(
-                    stringResource(if (reminder == null) R.string.reminder_new_title else R.string.reminder_edit_title),
-                    style = MaterialTheme.typography.titleLarge,
-                )
-            }
-            val labelError = attempted && !valid
-            OutlinedTextField(
-                value = draft.label,
-                onValueChange = { draft = draft.copy(label = it) },
-                label = { Text(stringResource(R.string.reminder_label)) },
-                singleLine = true,
-                isError = labelError,
-                supportingText = if (labelError) errorText else null,
-                modifier = Modifier.fillMaxWidth(),
+        Column(modifier = Modifier.fillMaxSize()) {
+            FreiStilTopBar(
+                title = stringResource(
+                    if (reminder == null) R.string.reminder_new_title else R.string.reminder_edit_title,
+                ),
+                onBack = onBack,
             )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
+            Column(
+                modifier = Modifier.fillMaxWidth().weight(1f).padding(16.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                FreiStilIconButton(
-                    icon = R.drawable.ic_symbol_keyboard_double_arrow_left,
-                    label = earlierHour,
-                    onClick = { draft = draft.copy(minuteOfDay = shiftMinuteOfDay(draft.minuteOfDay, -60)) },
+                val labelError = attempted && !valid
+                OutlinedTextField(
+                    value = draft.label,
+                    onValueChange = { draft = draft.copy(label = it) },
+                    label = { Text(stringResource(R.string.reminder_label)) },
+                    singleLine = true,
+                    isError = labelError,
+                    supportingText = if (labelError) errorText else null,
+                    modifier = Modifier.fillMaxWidth(),
                 )
-                FreiStilIconButton(
-                    icon = R.drawable.ic_symbol_chevron_left,
-                    label = earlierMinutes,
-                    onClick = { draft = draft.copy(minuteOfDay = shiftMinuteOfDay(draft.minuteOfDay, -5)) },
-                )
-                Text(
-                    formatMinuteOfDay(draft.minuteOfDay, locale),
-                    style = MaterialTheme.typography.headlineMedium,
-                    modifier = Modifier.padding(horizontal = 8.dp),
-                )
-                FreiStilIconButton(
-                    icon = R.drawable.ic_symbol_chevron_right,
-                    label = laterMinutes,
-                    onClick = { draft = draft.copy(minuteOfDay = shiftMinuteOfDay(draft.minuteOfDay, 5)) },
-                )
-                FreiStilIconButton(
-                    icon = R.drawable.ic_symbol_keyboard_double_arrow_right,
-                    label = laterHour,
-                    onClick = { draft = draft.copy(minuteOfDay = shiftMinuteOfDay(draft.minuteOfDay, 60)) },
-                )
-            }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DayOfWeek.entries.forEach { day ->
-                    FilterChip(
-                        selected = day in draft.days,
-                        onClick = {
-                            draft = draft.copy(
-                                days = if (day in draft.days) draft.days - day else draft.days + day,
-                            )
-                        },
-                        label = { Text(shortDayName(day, locale)) },
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    FreiStilIconButton(
+                        icon = R.drawable.ic_symbol_keyboard_double_arrow_left,
+                        label = earlierHour,
+                        onClick = { draft = draft.copy(minuteOfDay = shiftMinuteOfDay(draft.minuteOfDay, -60)) },
+                    )
+                    FreiStilIconButton(
+                        icon = R.drawable.ic_symbol_chevron_left,
+                        label = earlierMinutes,
+                        onClick = { draft = draft.copy(minuteOfDay = shiftMinuteOfDay(draft.minuteOfDay, -5)) },
+                    )
+                    Text(
+                        formatMinuteOfDay(draft.minuteOfDay, locale),
+                        style = MaterialTheme.typography.headlineMedium,
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                    )
+                    FreiStilIconButton(
+                        icon = R.drawable.ic_symbol_chevron_right,
+                        label = laterMinutes,
+                        onClick = { draft = draft.copy(minuteOfDay = shiftMinuteOfDay(draft.minuteOfDay, 5)) },
+                    )
+                    FreiStilIconButton(
+                        icon = R.drawable.ic_symbol_keyboard_double_arrow_right,
+                        label = laterHour,
+                        onClick = { draft = draft.copy(minuteOfDay = shiftMinuteOfDay(draft.minuteOfDay, 60)) },
                     )
                 }
-            }
-            if (draft.days.isEmpty()) {
-                Text(stringResource(R.string.reminder_once_hint), style = MaterialTheme.typography.bodyLarge)
-            }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = {
-                    attempted = true
-                    if (valid) onSave(candidate)
-                }) {
-                    Text(stringResource(R.string.reminder_save))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DayOfWeek.entries.forEach { day ->
+                        FilterChip(
+                            selected = day in draft.days,
+                            onClick = {
+                                draft = draft.copy(
+                                    days = if (day in draft.days) draft.days - day else draft.days + day,
+                                )
+                            },
+                            label = { Text(shortDayName(day, locale)) },
+                        )
+                    }
                 }
-                if (reminder != null) {
-                    OutlinedButton(onClick = { onDelete(reminder.id) }) {
-                        Text(stringResource(R.string.reminder_delete))
+                if (draft.days.isEmpty()) {
+                    Text(stringResource(R.string.reminder_once_hint), style = MaterialTheme.typography.bodyLarge)
+                }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = {
+                        attempted = true
+                        if (valid) onSave(candidate)
+                    }) {
+                        Text(stringResource(R.string.reminder_save))
+                    }
+                    if (reminder != null) {
+                        OutlinedButton(onClick = { onDelete(reminder.id) }) {
+                            Text(stringResource(R.string.reminder_delete))
+                        }
                     }
                 }
             }

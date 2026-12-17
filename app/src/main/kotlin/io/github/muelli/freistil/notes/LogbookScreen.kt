@@ -14,12 +14,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.muelli.freistil.FreiStilIconButton
+import io.github.muelli.freistil.FreiStilTopBar
 import io.github.muelli.freistil.R
 import io.github.muelli.freistil.store.notes.Libre3Note
 import java.util.Locale
@@ -37,40 +37,33 @@ fun LogbookScreen(
 ) {
     // The configuration locale is observed.
     val locale = LocalConfiguration.current.locales[0]
-    val back = stringResource(R.string.back)
     val add = stringResource(R.string.logbook_add)
     Surface(modifier = modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                if (showBack) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            FreiStilTopBar(
+                title = stringResource(R.string.logbook_title),
+                onBack = if (showBack) onBack else null,
+                actions = {
                     FreiStilIconButton(
-                        icon = R.drawable.ic_symbol_arrow_back,
-                        label = back,
-                        onClick = onBack,
+                        icon = R.drawable.ic_symbol_add,
+                        label = add,
+                        onClick = onAdd,
                     )
-                }
-                Text(
-                    stringResource(R.string.logbook_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.weight(1f),
-                )
-                FreiStilIconButton(
-                    icon = R.drawable.ic_symbol_add,
-                    label = add,
-                    onClick = onAdd,
-                )
-            }
-            if (notes.isEmpty()) {
-                Text(stringResource(R.string.logbook_empty), style = MaterialTheme.typography.bodyLarge)
-            } else {
-                LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                    itemsIndexed(notes) { index, note ->
-                        val newDay = index == 0 ||
-                            localDay(notes[index - 1].timestampMs) != localDay(note.timestampMs)
-                        NoteRow(note, newDay, locale) { onOpen(note) }
+                },
+            )
+            Column(
+                modifier = Modifier.fillMaxWidth().weight(1f).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                if (notes.isEmpty()) {
+                    Text(stringResource(R.string.logbook_empty), style = MaterialTheme.typography.bodyLarge)
+                } else {
+                    LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                        itemsIndexed(notes) { index, note ->
+                            val newDay = index == 0 ||
+                                localDay(notes[index - 1].timestampMs) != localDay(note.timestampMs)
+                            NoteRow(note, newDay, locale) { onOpen(note) }
+                        }
                     }
                 }
             }
