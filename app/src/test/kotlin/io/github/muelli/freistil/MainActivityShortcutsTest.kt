@@ -43,7 +43,7 @@ class MainActivityShortcutsTest {
     private fun ctrl(keyCode: Int) = press(keyCode, KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON)
 
     @Test
-    fun theSystemListsTheFiveShortcuts() {
+    fun theSystemListsTheSevenShortcuts() {
         val groups = mutableListOf<KeyboardShortcutGroup>()
         compose.activity.onProvideKeyboardShortcuts(groups, null, 0)
         val items = groups.flatMap { it.items }
@@ -53,6 +53,8 @@ class MainActivityShortcutsTest {
             "Settings" to (KeyEvent.KEYCODE_COMMA to KeyEvent.META_CTRL_ON),
             "Scan sensor" to (KeyEvent.KEYCODE_N to KeyEvent.META_CTRL_ON),
             "Refresh" to (KeyEvent.KEYCODE_F5 to 0),
+            "Back" to (KeyEvent.KEYCODE_ESCAPE to 0),
+            "Keyboard shortcuts" to (KeyEvent.KEYCODE_SLASH to KeyEvent.META_CTRL_ON),
         )
         assertThat(groups.single().label.toString()).isEqualTo("FreiStil")
     }
@@ -107,5 +109,43 @@ class MainActivityShortcutsTest {
         val started = generateSequence { shadowOf(compose.activity).nextStartedActivityForResult }.toList()
         assertThat(started.map { it.intent.action }).doesNotContain(Intent.ACTION_CREATE_DOCUMENT)
         compose.onNodeWithText("No sensor connected").assertIsDisplayed()
+    }
+
+    @Test
+    // WP49d1, D117: Esc acts as back.
+    fun escapeGoesBackFromTheSettings() {
+        ctrl(KeyEvent.KEYCODE_COMMA)
+        assertThat(press(KeyEvent.KEYCODE_ESCAPE)).isTrue()
+        compose.onNodeWithText("No sensor connected").assertIsDisplayed()
+        compose.onNodeWithText("Glucose unit").assertDoesNotExist()
+    }
+
+    @Test
+    fun escapeGoesBackFromTheScanScreen() {
+        ctrl(KeyEvent.KEYCODE_N)
+        assertThat(press(KeyEvent.KEYCODE_ESCAPE)).isTrue()
+        compose.onNodeWithText("A new sensor starts its 14 days at the first scan.").assertDoesNotExist()
+        compose.onNodeWithText("No sensor connected").assertIsDisplayed()
+    }
+
+    @Test
+    fun escapeOnTheHomeScreenDoesNotCloseTheApp() {
+        assertThat(press(KeyEvent.KEYCODE_ESCAPE)).isFalse()
+        assertThat(compose.activity.isFinishing).isFalse()
+        compose.onNodeWithText("No sensor connected").assertIsDisplayed()
+    }
+
+    @Test
+    fun escapeWithCtrlIsNotBack() {
+        ctrl(KeyEvent.KEYCODE_COMMA)
+        assertThat(ctrl(KeyEvent.KEYCODE_ESCAPE)).isFalse()
+        compose.onNodeWithText("Glucose unit").assertIsDisplayed()
+    }
+
+    @Test
+    // Ctrl+/ shows the list.
+    fun ctrlSlashIsHandled() {
+        assertThat(ctrl(KeyEvent.KEYCODE_SLASH)).isTrue()
+        assertThat(press(KeyEvent.KEYCODE_SLASH)).isFalse()
     }
 }
