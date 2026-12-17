@@ -145,7 +145,7 @@ class PhoneNavigationTest {
     fun theRemindersHideTheBar() {
         compose.navItem("Settings").performClick()
         compose.onNodeWithText("Reminders").performScrollTo().performClick()
-        compose.waitForIdle()
+        compose.waitForText("No reminders yet")
         assertThat(compose.navItemCount("Home")).isEqualTo(0)
         compose.onNodeWithContentDescription("Back").assertIsDisplayed()
     }

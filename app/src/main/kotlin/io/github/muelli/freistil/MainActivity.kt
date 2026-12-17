@@ -29,6 +29,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
@@ -133,6 +135,28 @@ private const val REFRESH_MS = 15_000L
 private const val SENSOR_REFRESH_MS = 60_000L
 
 private enum class Screen { HOME, SCAN, SETTINGS, IMPORT, STATS, SENSOR, LOGBOOK, NOTE, REMINDERS, REMINDER }
+
+// The screens that have a bar item and no back button (D117).
+private val TOP_LEVEL_SCREENS = setOf(Screen.HOME, Screen.STATS, Screen.LOGBOOK, Screen.SENSOR, Screen.SETTINGS)
+
+// The item that a screen selects. The import selects the screen it was opened from.
+private fun destinationOf(screen: Screen, importFrom: Screen): FreiStilDestination = when (screen) {
+    Screen.HOME, Screen.SCAN -> FreiStilDestination.HOME
+    Screen.STATS -> FreiStilDestination.STATS
+    Screen.LOGBOOK, Screen.NOTE -> FreiStilDestination.LOGBOOK
+    Screen.SENSOR -> FreiStilDestination.SENSOR
+    Screen.SETTINGS, Screen.REMINDERS, Screen.REMINDER -> FreiStilDestination.SETTINGS
+    Screen.IMPORT -> if (importFrom == Screen.SETTINGS) FreiStilDestination.SETTINGS else FreiStilDestination.HOME
+}
+
+// The screen that an item opens.
+private fun screenOf(destination: FreiStilDestination): Screen = when (destination) {
+    FreiStilDestination.HOME -> Screen.HOME
+    FreiStilDestination.STATS -> Screen.STATS
+    FreiStilDestination.LOGBOOK -> Screen.LOGBOOK
+    FreiStilDestination.SENSOR -> Screen.SENSOR
+    FreiStilDestination.SETTINGS -> Screen.SETTINGS
+}
 
 // One read. A null info means no sensor.
 private class SensorInfoLoad(val info: Libre3SensorInfo?)
@@ -492,8 +516,15 @@ class MainActivity : ComponentActivity() {
         var reminderRevision by remember { mutableIntStateOf(0) }
         // Wide windows show home and statistics side by side (D105).
         val width = Libre3WindowWidth.of(LocalConfiguration.current.screenWidthDp)
-        val showPanes = width == Libre3WindowWidth.EXPANDED &&
+        val showPanes = width >= Libre3WindowWidth.EXPANDED &&
             (screen == Screen.HOME || screen == Screen.STATS)
+        // The bar or the rail. The sensor item shows when the home screen has its details button.
+        val items = FreiStilDestination.entries.filter { it != FreiStilDestination.SENSOR || ui.hasSensor }
+        val selected = destinationOf(screen, importFrom)
+        val onSelect: (FreiStilDestination) -> Unit = { destination ->
+            if (screen == Screen.SCAN) leaveScan()
+            screen = screenOf(destination)
+        }
 
         // Shortcuts work on every screen. Each one runs once, then clears.
         LaunchedEffect(pendingShortcut) {
@@ -564,6 +595,8 @@ class MainActivity : ComponentActivity() {
                     onStatistics = { screen = Screen.STATS },
                     onSensorInfo = { screen = Screen.SENSOR },
                     onLogbook = { screen = Screen.LOGBOOK },
+                    // Bar or rail (D117).
+                    showTopButtons = false,
                     demo = BuildConfig.DEMO,
                     // The copy shows the new window at once. The store answers later.
                     onWindow = {
@@ -596,7 +629,7 @@ class MainActivity : ComponentActivity() {
                         onRange = { statsRange = it },
                         unit = unit,
                         refreshTick = refreshTick,
-                        showBack = true,
+                        showBack = false,
                         onBack = back,
                     )
                     Screen.SENSOR -> {
@@ -614,7 +647,7 @@ class MainActivity : ComponentActivity() {
                                 value = System.currentTimeMillis()
                             }
                         }
-                        loaded?.let { SensorInfoScreen(it.info, nowMs, onBack = back) }
+                        loaded?.let { SensorInfoScreen(it.info, nowMs, onBack = back, showBack = false) }
                     }
                     Screen.LOGBOOK -> {
                         // Read off the main thread.
@@ -633,6 +666,7 @@ class MainActivity : ComponentActivity() {
                                     screen = Screen.NOTE
                                 },
                                 onBack = back,
+                                showBack = false,
                             )
                         }
                     }
@@ -829,6 +863,7 @@ class MainActivity : ComponentActivity() {
                                 logLevel = it
                             },
                             onBack = { screen = Screen.HOME },
+                            showBack = false,
                             onTestSound = alarmSounds?.let { sounds ->
                                 { sound: Libre3AlarmTestSound ->
                                     Libre3Log.i("Alarm sound test ${sound.name}")
@@ -859,24 +894,48 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
-            when {
-                showPanes -> TwoPane(
-                    start = { home(it) },
-                    end = {
-                        StatisticsPane(
-                            range = statsRange,
-                            onRange = { statsRange = it },
-                            unit = unit,
-                            refreshTick = refreshTick,
-                            showBack = false,
-                            onBack = back,
-                            modifier = it,
-                        )
-                    },
-                )
-                screen == Screen.HOME -> home(Modifier)
-                width == Libre3WindowWidth.COMPACT -> page()
-                else -> ReadableWidth(page)
+            // Content without bar or rail. Caller sizes it.
+            val content: @Composable (Modifier) -> Unit = { modifier ->
+                when {
+                    showPanes -> TwoPane(
+                        start = { home(it) },
+                        end = {
+                            StatisticsPane(
+                                range = statsRange,
+                                onRange = { statsRange = it },
+                                unit = unit,
+                                refreshTick = refreshTick,
+                                showBack = false,
+                                onBack = back,
+                                modifier = it,
+                            )
+                        },
+                        modifier = modifier,
+                    )
+                    screen == Screen.HOME -> home(modifier)
+                    width == Libre3WindowWidth.COMPACT -> Box(modifier) { page() }
+                    else -> Box(modifier) { ReadableWidth(page) }
+                }
+            }
+            if (width == Libre3WindowWidth.COMPACT) {
+                // Bar on top-level screens.
+                Column(Modifier.fillMaxSize()) {
+                    content(Modifier.weight(1f))
+                    if (screen in TOP_LEVEL_SCREENS) {
+                        FreiStilNavigationBar(items, selected, onSelect)
+                    }
+                }
+            } else {
+                // Rail on every screen.
+                Row(Modifier.fillMaxSize()) {
+                    FreiStilNavigationRail(
+                        items = items,
+                        selected = selected,
+                        onSelect = onSelect,
+                        expanded = width >= Libre3WindowWidth.LARGE,
+                    )
+                    content(Modifier.weight(1f))
+                }
             }
         }
     }

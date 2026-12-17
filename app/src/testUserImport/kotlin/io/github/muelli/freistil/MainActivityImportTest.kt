@@ -36,7 +36,7 @@ class MainActivityImportTest {
     val rules: RuleChain = RuleChain.outerRule(MainActivityTest.NoSensorGraph()).around(compose)
 
     private fun openFromSettings() {
-        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.navItem("Settings").performClick()
         compose.onNodeWithText("Import key material").performScrollTo().performClick()
     }
 
@@ -47,7 +47,7 @@ class MainActivityImportTest {
 
     @Test
     fun settingsShowTheStateAndLeadToTheImportScreen() {
-        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.navItem("Settings").performClick()
         compose.onNodeWithText("No key material is imported.").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Import key material").performScrollTo().performClick()
         compose.onNodeWithText("Choose ZIP file").assertIsDisplayed()

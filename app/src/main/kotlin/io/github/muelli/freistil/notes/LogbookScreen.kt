@@ -32,6 +32,8 @@ fun LogbookScreen(
     onOpen: (Libre3Note) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    // No back button (D117).
+    showBack: Boolean = true,
 ) {
     // The configuration locale is observed.
     val locale = LocalConfiguration.current.locales[0]
@@ -43,11 +45,13 @@ fun LogbookScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                FreiStilIconButton(
-                    icon = R.drawable.ic_symbol_arrow_back,
-                    label = back,
-                    onClick = onBack,
-                )
+                if (showBack) {
+                    FreiStilIconButton(
+                        icon = R.drawable.ic_symbol_arrow_back,
+                        label = back,
+                        onClick = onBack,
+                    )
+                }
                 Text(
                     stringResource(R.string.logbook_title),
                     style = MaterialTheme.typography.titleLarge,

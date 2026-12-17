@@ -35,6 +35,8 @@ fun SensorInfoScreen(
     nowMs: Long,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    // No back button (D117).
+    showBack: Boolean = true,
 ) {
     // The configuration locale is observed.
     val locale = LocalConfiguration.current.locales[0]
@@ -43,7 +45,7 @@ fun SensorInfoScreen(
             modifier = Modifier.fillMaxSize().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            TopRow(onBack)
+            TopRow(onBack, showBack)
             Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
                 if (info == null) {
                     Text(stringResource(R.string.no_sensor), style = MaterialTheme.typography.bodyLarge)
@@ -56,14 +58,16 @@ fun SensorInfoScreen(
 }
 
 @Composable
-private fun TopRow(onBack: () -> Unit) {
+private fun TopRow(onBack: () -> Unit, showBack: Boolean) {
     val back = stringResource(R.string.back)
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        FreiStilIconButton(
-            icon = R.drawable.ic_symbol_arrow_back,
-            label = back,
-            onClick = onBack,
-        )
+        if (showBack) {
+            FreiStilIconButton(
+                icon = R.drawable.ic_symbol_arrow_back,
+                label = back,
+                onClick = onBack,
+            )
+        }
         Text(stringResource(R.string.sensor_info_title), style = MaterialTheme.typography.titleLarge)
     }
 }

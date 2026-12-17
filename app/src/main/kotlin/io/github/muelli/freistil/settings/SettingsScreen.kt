@@ -74,13 +74,15 @@ fun SettingsScreen(
     onReminders: (() -> Unit)? = null,
     dynamicColor: Boolean? = null,
     onDynamicColor: (Boolean) -> Unit = {},
+    // No back button (D117).
+    showBack: Boolean = true,
 ) {
     Surface(modifier = modifier.fillMaxSize()) {
         Column(
             modifier = Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            TopRow(onBack)
+            TopRow(onBack, showBack)
             Text(stringResource(R.string.settings_unit), style = MaterialTheme.typography.titleMedium)
             Libre3GlucoseUnit.entries.forEach { choice ->
                 ChoiceRow(
@@ -391,14 +393,16 @@ private fun ExportSection(
 }
 
 @Composable
-private fun TopRow(onBack: () -> Unit) {
+private fun TopRow(onBack: () -> Unit, showBack: Boolean) {
     val back = stringResource(R.string.back)
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        FreiStilIconButton(
-            icon = R.drawable.ic_symbol_arrow_back,
-            label = back,
-            onClick = onBack,
-        )
+        if (showBack) {
+            FreiStilIconButton(
+                icon = R.drawable.ic_symbol_arrow_back,
+                label = back,
+                onClick = onBack,
+            )
+        }
         Text(stringResource(R.string.home_settings), style = MaterialTheme.typography.titleLarge)
     }
 }

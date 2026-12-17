@@ -109,12 +109,14 @@ fun HomeScreen(
     demo: Boolean = false,
     // Off beside the statistics pane.
     showStatistics: Boolean = true,
+    // Off with bar or rail (D117).
+    showTopButtons: Boolean = true,
 ) {
     // Null hides every scan button.
     val scan: (() -> Unit)? = onScan.takeUnless { demo }
     Surface(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-            TopRow(onLogbook, onSensorInfo, onStatistics, onSettings, showStatistics, ui.hasSensor)
+            TopRow(onLogbook, onSensorInfo, onStatistics, onSettings, showStatistics, ui.hasSensor, showTopButtons)
             if (demo) DemoBanner()
             Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
                 if (ui.hasSensor) {
@@ -141,6 +143,7 @@ private fun TopRow(
     onSettings: () -> Unit,
     showStatistics: Boolean,
     showSensorInfo: Boolean,
+    showTopButtons: Boolean,
 ) {
     val logbook = stringResource(R.string.home_logbook)
     val sensorInfo = stringResource(R.string.home_sensor_info)
@@ -152,30 +155,32 @@ private fun TopRow(
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.weight(1f),
         )
-        FreiStilIconButton(
-            icon = R.drawable.ic_symbol_edit_note,
-            label = logbook,
-            onClick = onLogbook,
-        )
-        if (showSensorInfo) {
+        if (showTopButtons) {
             FreiStilIconButton(
-                icon = R.drawable.ic_symbol_info,
-                label = sensorInfo,
-                onClick = onSensorInfo,
+                icon = R.drawable.ic_symbol_edit_note,
+                label = logbook,
+                onClick = onLogbook,
+            )
+            if (showSensorInfo) {
+                FreiStilIconButton(
+                    icon = R.drawable.ic_symbol_info,
+                    label = sensorInfo,
+                    onClick = onSensorInfo,
+                )
+            }
+            if (showStatistics) {
+                FreiStilIconButton(
+                    icon = R.drawable.ic_symbol_bar_chart,
+                    label = statistics,
+                    onClick = onStatistics,
+                )
+            }
+            FreiStilIconButton(
+                icon = R.drawable.ic_symbol_settings,
+                label = settings,
+                onClick = onSettings,
             )
         }
-        if (showStatistics) {
-            FreiStilIconButton(
-                icon = R.drawable.ic_symbol_bar_chart,
-                label = statistics,
-                onClick = onStatistics,
-            )
-        }
-        FreiStilIconButton(
-            icon = R.drawable.ic_symbol_settings,
-            label = settings,
-            onClick = onSettings,
-        )
     }
 }
 

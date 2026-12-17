@@ -5,7 +5,6 @@ package io.github.muelli.freistil
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -34,7 +33,7 @@ class MainActivityBundledTest {
 
     @Test
     fun settingsSayTheMaterialIsBundled() {
-        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.navItem("Settings").performClick()
         compose.onNodeWithText("Bundled with this app.").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Import key material").assertDoesNotExist()
     }

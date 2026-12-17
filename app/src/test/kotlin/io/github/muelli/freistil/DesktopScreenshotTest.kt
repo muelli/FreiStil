@@ -32,16 +32,26 @@ class DesktopScreenshotTest {
     @Test
     fun desktopWindow() {
         captureRoboImage(filePath = "${HomeScreenshotTest.TABLET}/1.png") {
+            // WP49c1: with the rail.
             FreiStilTheme {
-                TwoPane(
-                    start = { HomeScreen(HomeSamples.fresh, it, showStatistics = false) },
-                    end = {
-                        StatsScreen(
-                            Libre3StatsRange.DAYS_7, StatsSamples.week, Libre3GlucoseUnit.MGDL,
-                            onRange = {}, onBack = {}, modifier = it, showBack = false,
-                        )
-                    },
-                )
+                androidx.compose.foundation.layout.Row {
+                    FreiStilNavigationRail(
+                        items = FreiStilDestination.entries.toList(),
+                        selected = FreiStilDestination.HOME,
+                        onSelect = {},
+                        expanded = true,
+                    )
+                    TwoPane(
+                        start = { HomeScreen(HomeSamples.fresh, it, showTopButtons = false) },
+                        end = {
+                            StatsScreen(
+                                Libre3StatsRange.DAYS_7, StatsSamples.week, Libre3GlucoseUnit.MGDL,
+                                onRange = {}, onBack = {}, modifier = it, showBack = false,
+                            )
+                        },
+                        modifier = androidx.compose.ui.Modifier.weight(1f),
+                    )
+                }
             }
         }
     }

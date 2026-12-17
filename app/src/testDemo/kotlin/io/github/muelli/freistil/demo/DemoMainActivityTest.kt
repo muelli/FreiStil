@@ -5,9 +5,10 @@
 package io.github.muelli.freistil.demo
 
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -66,7 +67,7 @@ class DemoMainActivityTest {
     fun settingsOfferNoImportAndNoHealthConnect() {
         ActivityScenario.launch(MainActivity::class.java).use {
             waitForReadings()
-            compose.onNodeWithContentDescription(text(R.string.home_settings)).performClick()
+            compose.onNode(hasText(text(R.string.home_settings)) and hasClickAction()).performClick()
             compose.onNodeWithText(text(R.string.settings_unit)).assertExists()
             compose.onAllNodesWithText(text(R.string.import_key_material)).assertCountEquals(0)
             compose.onAllNodesWithText(text(R.string.settings_health)).assertCountEquals(0)
@@ -81,7 +82,7 @@ class DemoMainActivityTest {
     fun settingsOfferTheAlarmSoundTest() {
         ActivityScenario.launch(MainActivity::class.java).use {
             waitForReadings()
-            compose.onNodeWithContentDescription(text(R.string.home_settings)).performClick()
+            compose.onNode(hasText(text(R.string.home_settings)) and hasClickAction()).performClick()
             compose.onNodeWithText(text(R.string.settings_alarm_sounds)).performScrollTo().assertExists()
             compose.onNodeWithText(text(R.string.settings_alarm_sound_urgent)).performScrollTo().assertExists()
         }
@@ -92,7 +93,7 @@ class DemoMainActivityTest {
     fun theStatisticsShowTheDemoReadings() {
         ActivityScenario.launch(MainActivity::class.java).use {
             waitForReadings()
-            compose.onNodeWithContentDescription(text(R.string.home_statistics)).performClick()
+            compose.onNode(hasText(text(R.string.home_statistics)) and hasClickAction()).performClick()
             compose.waitUntil(timeoutMillis = 60_000) {
                 compose.onAllNodesWithText(text(R.string.stats_average)).fetchSemanticsNodes().isNotEmpty()
             }

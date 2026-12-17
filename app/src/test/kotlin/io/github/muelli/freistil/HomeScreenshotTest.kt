@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.muelli.freistil
 
+import androidx.compose.ui.Modifier
 import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.muelli.freistil.ui.Libre3HomeUi
 import java.util.Locale
@@ -46,7 +47,19 @@ class HomeScreenshotTest {
     // The wide layout (D24) is in DesktopScreenshotTest (D105).
 
     private fun capture(path: String, ui: Libre3HomeUi) {
-        captureRoboImage(filePath = path) { FreiStilTheme { HomeScreen(ui) } }
+        // WP49c1: with the bar.
+        captureRoboImage(filePath = path) {
+            FreiStilTheme {
+                androidx.compose.foundation.layout.Column {
+                    HomeScreen(ui, Modifier.weight(1f), showTopButtons = false)
+                    FreiStilNavigationBar(
+                        items = FreiStilDestination.entries.filter { it != FreiStilDestination.SENSOR || ui.hasSensor },
+                        selected = FreiStilDestination.HOME,
+                        onSelect = {},
+                    )
+                }
+            }
+        }
     }
 
     companion object {

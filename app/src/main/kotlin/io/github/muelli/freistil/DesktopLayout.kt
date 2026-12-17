@@ -18,13 +18,17 @@ import androidx.compose.ui.unit.dp
 enum class Libre3WindowWidth {
     COMPACT,
     MEDIUM,
-    EXPANDED;
+    EXPANDED,
+    LARGE,
+    EXTRA_LARGE;
 
     companion object {
         fun of(widthDp: Int): Libre3WindowWidth = when {
             widthDp < 600 -> COMPACT
             widthDp < 840 -> MEDIUM
-            else -> EXPANDED
+            widthDp < 1200 -> EXPANDED
+            widthDp < 1600 -> LARGE
+            else -> EXTRA_LARGE
         }
     }
 }
