@@ -6,6 +6,7 @@ package io.github.muelli.freistil
 import android.app.Activity
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -80,9 +81,10 @@ class SystemBarsTest {
         giveTheWindowSystemBars()
         compose.onNodeWithText("Scan sensor").performClick()
         compose.waitForIdle()
-        val root = compose.onRoot().fetchSemanticsNode()
-        val limit: Dp = compose.onRoot().getUnclippedBoundsInRoot().bottom - 20.dp
+        // A popup may add a second root. The window is the tallest.
+        val root = compose.onAllNodes(isRoot()).fetchSemanticsNodes().maxBy { it.size.height }
         val lowest = with(compose.density) { lowestBottom(root).toDp() }
+        val limit: Dp = with(compose.density) { root.size.height.toDp() } - 20.dp
         assertThat(lowest.value).isAtMost(limit.value)
     }
 
