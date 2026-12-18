@@ -50,8 +50,9 @@ class SystemBarsTest {
         compose.waitForIdle()
     }
 
+    // Leaves: texts, controls.
     private fun lowestBottom(node: SemanticsNode): Float =
-        node.children.fold(node.boundsInRoot.bottom) { low, child -> maxOf(low, lowestBottom(child)) }
+        if (node.children.isEmpty()) node.boundsInRoot.bottom else node.children.maxOf { lowestBottom(it) }
 
     @Test
     fun aLightThemeHasDarkStatusBarIcons() {

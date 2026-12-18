@@ -18,8 +18,12 @@ import androidx.compose.material3.rememberWideNavigationRailState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+
+// Tag for UI tests.
+const val NAV_BAR_TAG = "nav_bar"
 
 // Top-level destinations.
 enum class FreiStilDestination(
@@ -40,9 +44,10 @@ fun FreiStilNavigationBar(
     items: List<FreiStilDestination>,
     selected: FreiStilDestination,
     onSelect: (FreiStilDestination) -> Unit,
+    windowInsets: WindowInsets = WindowInsets(0, 0, 0, 0),
 ) {
-    // The caller pads the content. No inset here.
-    ShortNavigationBar(windowInsets = WindowInsets(0, 0, 0, 0)) {
+    // The bar fills the inset it gets.
+    ShortNavigationBar(modifier = Modifier.testTag(NAV_BAR_TAG), windowInsets = windowInsets) {
         items.forEach { item ->
             val isSelected = item == selected
             ShortNavigationBarItem(

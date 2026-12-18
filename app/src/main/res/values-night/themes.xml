@@ -4,5 +4,8 @@
     <!-- The window behind the first frame at night. Matches the fixed dark scheme background (D117). -->
     <style name="Theme.FreiStil" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/freistil_background</item>
+        <!-- The system bar icons before the first frame (WP51). -->
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
     </style>
 </resources>

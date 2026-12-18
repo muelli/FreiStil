@@ -14,6 +14,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.health.connect.client.PermissionController
@@ -34,8 +35,12 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -345,6 +350,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Icons by theme.
+        enableEdgeToEdge()
         // The shortcut service call blocks. It runs off the main thread.
         lifecycleScope.launch(Dispatchers.IO) { Libre3LauncherShortcuts.publish(this@MainActivity, BuildConfig.DEMO) }
         // A rotation gets the same intent again. Only a fresh start runs its action.
@@ -619,11 +626,13 @@ class MainActivity : ComponentActivity() {
 
         // targetSdk 35 draws edge to edge.
         // The padding keeps content off the system bars.
+        // The bottom is padded below. The bar fills it (WP51).
+        val bottomInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
         Box(
             Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
-                .safeDrawingPadding(),
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
         ) {
             val home: @Composable (Modifier) -> Unit = { modifier ->
                 HomeScreen(
@@ -974,15 +983,18 @@ class MainActivity : ComponentActivity() {
             }
             if (width == Libre3WindowWidth.COMPACT) {
                 // Bar on top-level screens.
+                val barShown = screen in TOP_LEVEL_SCREENS
                 Column(Modifier.fillMaxSize()) {
-                    content(Modifier.weight(1f))
-                    if (screen in TOP_LEVEL_SCREENS) {
-                        FreiStilNavigationBar(items, selected, onSelect)
+                    if (barShown) {
+                        content(Modifier.weight(1f))
+                        FreiStilNavigationBar(items, selected, onSelect, windowInsets = bottomInsets)
+                    } else {
+                        content(Modifier.weight(1f).windowInsetsPadding(bottomInsets))
                     }
                 }
             } else {
                 // Rail on every screen.
-                Row(Modifier.fillMaxSize()) {
+                Row(Modifier.fillMaxSize().windowInsetsPadding(bottomInsets)) {
                     FreiStilNavigationRail(
                         items = items,
                         selected = selected,
