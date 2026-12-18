@@ -1,0 +1,5 @@
+This app holds the key material that FreiStil needs to read a sensor. It has no screen and asks for no permission.
+
+Install it, then open FreiStil. FreiStil copies the key material once, checks every file against its SHA-256 hash, and restarts. After that you can uninstall this app.
+
+It serves its files read-only to apps that ask for them.

@@ -1,0 +1,45 @@
+# Draft metadata for the official F-Droid catalogue (fdroiddata), and the metadata the
+# self-hosted repo uses to pin CurrentVersionCode. Adapted from
+# KabelWacht@e3046a9:fdroid/com.github.muelli.kabelwacht.yml.
+#
+# For submission, copy to metadata/io.github.muelli.freistil.yml in a fork of
+# https://gitlab.com/fdroid/fdroiddata and strip these comments (WP15).
+# AllowedAPKSigningKeys is the SHA-256 of signing/app-cert.pem.
+
+Categories:
+  - Sports & Health
+License: AGPL-3.0-or-later
+AuthorName: Tobias Mueller
+SourceCode: https://github.com/muelli/FreiStil
+IssueTracker: https://github.com/muelli/FreiStil/issues
+Changelog: https://github.com/muelli/FreiStil/releases
+
+AutoName: FreiStil
+
+RepoType: git
+Repo: https://github.com/muelli/FreiStil.git
+Binaries: https://github.com/muelli/FreiStil/releases/download/v%c/freistil-%c.apk
+AllowedAPKSigningKeys: ceedc88b0fbb75e533a14d9c9d10084eed4cc04bde75eb649cd409ad079191c3
+
+Builds:
+  - versionName: '1'
+    versionCode: 1
+    commit: v1
+    subdir: app
+    submodules: false
+    gradle:
+      - userImport
+
+MaintainerNotes: |-
+  Build the userImport flavour only, without submodules: it ships no key
+  material. The bundled flavour reads the keymaterial/ submodule and is never
+  built by F-Droid.
+
+  versionName and versionCode are the same single integer (the commit count);
+  release tags are v<versionCode>. Builds are byte-for-byte reproducible
+  (enforced by the upstream reproducible.yml on every push and tag).
+
+AutoUpdateMode: Version v%c
+UpdateCheckMode: Tags
+CurrentVersion: '1'
+CurrentVersionCode: 1

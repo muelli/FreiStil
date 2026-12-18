@@ -1,0 +1,10 @@
+# Metadata for the self-hosted repo only (D76). This app is not for the official F-Droid catalogue.
+
+Categories:
+  - Sports & Health
+License: AGPL-3.0-or-later
+AuthorName: Tobias Mueller
+SourceCode: https://github.com/muelli/FreiStil
+IssueTracker: https://github.com/muelli/FreiStil/issues
+
+AutoName: FreiStil Bundled
