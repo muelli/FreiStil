@@ -1,0 +1,8 @@
+First release.
+- Reads FreeStyle Libre 3 and 3 Plus sensors over NFC and Bluetooth. No Internet, no Google services.
+- Starts new sensors and takes over running ones.
+- Graph, statistics, logbook, reminders, widget.
+- Alarms: low, urgent low, high, signal loss.
+- Health Connect and xDrip-style broadcast.
+- Material 3 design, desktop windows, keyboard shortcuts.
+Tested on one Libre 3 Plus so far. Not a medical device.

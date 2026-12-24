@@ -2,7 +2,7 @@
 
 Free Android reader for FreeStyle Libre 3 and Libre 3 Plus sensors: direct NFC and Bluetooth LE, no account, no cloud, no INTERNET permission.
 
-**Not a medical device. Unofficial, not affiliated with Abbott. Nothing here has been confirmed on a real sensor yet.**
+**Not a medical device. Unofficial, not affiliated with Abbott. So far tested by the developer on one Libre 3 Plus sensor, which FreiStil started itself.**
 
 ## Building
 
