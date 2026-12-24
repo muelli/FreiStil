@@ -44,6 +44,8 @@
     <string name="graph_description">Glucose graph</string>
     <string name="scan_title">Scan sensor</string>
     <string name="scan_warning_new">A new sensor starts its 14 days at the first scan.</string>
+    <string name="scan_account_hint">No account ID is set. A new sensor then accepts only this installation of FreiStil. Set an account ID before the scan to keep access after a reinstall.</string>
+    <string name="scan_account_set">Set account ID</string>
     <string name="scan_warning_takeover">A running sensor keeps its 14 days. Another app that reads it loses the connection until it scans the sensor again.</string>
     <string name="scan_hold">Hold the phone against the sensor.</string>
     <string name="scan_key_material_missing">Key material is missing. Import it before you scan a sensor.</string>

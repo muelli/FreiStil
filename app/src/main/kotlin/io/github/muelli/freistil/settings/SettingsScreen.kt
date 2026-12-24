@@ -2,12 +2,15 @@
 // Settings: glucose unit and log level (D23). One radio row per choice, usable by keyboard.
 package io.github.muelli.freistil.settings
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -21,12 +24,15 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -63,6 +69,8 @@ fun SettingsScreen(
     onShareLog: (() -> Unit)? = null,
     accountId: String? = null,
     onAccountId: (String?) -> Boolean = { true },
+    // Scan screen link.
+    focusAccount: Boolean = false,
     alarms: Libre3AlarmConfig? = null,
     onAlarms: (Libre3AlarmConfig) -> Boolean = { true },
     onTestSound: ((Libre3AlarmTestSound) -> Unit)? = null,
@@ -113,7 +121,7 @@ fun SettingsScreen(
                 targetRange?.let { TargetSection(it, unit, onTargetRange) }
                 onTestSound?.let { AlarmSoundSection(it) }
                 keyMaterial?.let { KeyMaterialSection(it, onImport) }
-                accountId?.let { AccountSection(it, onAccountId) }
+                accountId?.let { AccountSection(it, onAccountId, focusAccount) }
                 if (onExportReadings != null || onExportLog != null || onShareReadings != null || onShareLog != null ||
                     onExportNotes != null
                 ) {
@@ -337,7 +345,15 @@ private fun KeyMaterialSection(state: Libre3KeyMaterialState, onImport: (() -> U
 
 // The field holds the saved ID. The status says whether the phone sends it.
 @Composable
-private fun AccountSection(saved: String, onSave: (String?) -> Boolean) {
+@OptIn(ExperimentalFoundationApi::class) // BringIntoViewRequester.
+private fun AccountSection(saved: String, onSave: (String?) -> Boolean, focus: Boolean) {
+    val focusRequester = remember { FocusRequester() }
+    val bringIntoView = remember { BringIntoViewRequester() }
+    LaunchedEffect(focus) {
+        if (!focus) return@LaunchedEffect
+        focusRequester.requestFocus()
+        bringIntoView.bringIntoView()
+    }
     var text by remember { mutableStateOf(saved) }
     var inUse by remember { mutableStateOf(saved.isNotEmpty()) }
     var invalid by remember { mutableStateOf(false) }
@@ -348,7 +364,7 @@ private fun AccountSection(saved: String, onSave: (String?) -> Boolean) {
         onValueChange = { text = it },
         label = { Text(stringResource(R.string.settings_account_label)) },
         singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).bringIntoViewRequester(bringIntoView),
     )
     OutlinedButton(onClick = {
         // The store checks the text. A refused text keeps the saved ID.

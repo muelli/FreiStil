@@ -524,6 +524,9 @@ class MainActivity : ComponentActivity() {
         var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
         // The screen that opened the import. Back from the import returns there.
         var importFrom by rememberSaveable { mutableStateOf(Screen.HOME) }
+        // Set by the scan screen link. Cleared when settings close.
+        var focusAccount by rememberSaveable { mutableStateOf(false) }
+        LaunchedEffect(screen) { if (screen != Screen.SETTINGS) focusAccount = false }
         val importState by importFlow.state.collectAsState()
         val openImport: () -> Unit = {
             importFlow.reset()
@@ -694,15 +697,26 @@ class MainActivity : ComponentActivity() {
             val page: @Composable () -> Unit = {
                 when (screen) {
                     Screen.HOME -> home(Modifier)
-                    Screen.SCAN -> ScanScreen(
-                        scanState,
-                        onBack = back,
-                        onImport = if (Libre3KeyMaterialInstaller.importAvailable) ({
-                            leaveScan()
-                            importFrom = Screen.HOME
-                            openImport()
-                        }) else null,
-                    )
+                    Screen.SCAN -> {
+                        // Read once per visit.
+                        val accountMissing = remember {
+                            !BuildConfig.DEMO && Libre3StoreFactory.sensorStore(applicationContext).accountId() == null
+                        }
+                        ScanScreen(
+                            scanState,
+                            onBack = back,
+                            onImport = if (Libre3KeyMaterialInstaller.importAvailable) ({
+                                leaveScan()
+                                importFrom = Screen.HOME
+                                openImport()
+                            }) else null,
+                            onSetAccount = if (accountMissing) ({
+                                leaveScan()
+                                focusAccount = true
+                                screen = Screen.SETTINGS
+                            }) else null,
+                        )
+                    }
                     Screen.STATS -> StatisticsPane(
                         range = statsRange,
                         onRange = { statsRange = it },
@@ -914,6 +928,7 @@ class MainActivity : ComponentActivity() {
                             dynamicColor = dynamicColor,
                             onDynamicColor = onDynamicColor,
                             accountId = accountId,
+                            focusAccount = focusAccount,
                             onAccountId = { text ->
                                 val saved = accountStore?.setAccountId(text) == true
                                 if (saved) Libre3Log.i(if (text.isNullOrBlank()) "Account ID cleared" else "Account ID set")
