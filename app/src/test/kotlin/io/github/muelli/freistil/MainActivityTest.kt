@@ -53,7 +53,7 @@ class MainActivityTest {
     @get:Rule
     val rules: RuleChain = RuleChain.outerRule(NoSensorGraph()).around(compose)
 
-    private val newSensorWarning = "A new sensor starts its 14 days at the first scan."
+    private val newSensorWarning = "A new sensor starts its wear time at the first scan."
 
     @Test
     fun withoutASensorTheHomeScreenAsksForAScan() {

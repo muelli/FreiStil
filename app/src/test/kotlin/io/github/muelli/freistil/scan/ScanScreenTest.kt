@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Written by the lead before the implementation (WP12e, rule 3). Read-only for the implementing worker.
-// The scan screen states the 14-day warning before the scan (D38) and the result of the scan.
+// The scan screen states the wear warning before the scan (D38) and the result of the scan.
 package io.github.muelli.freistil.scan
 
 import androidx.compose.ui.test.assertIsDisplayed
@@ -27,9 +27,9 @@ class ScanScreenTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val newSensor = "A new sensor starts its 14 days at the first scan."
+    private val newSensor = "A new sensor starts its wear time at the first scan."
     private val takeover =
-        "A running sensor keeps its 14 days. Another app that reads it loses the connection until it scans the sensor again."
+        "A running sensor keeps its remaining time. Another app that reads it loses the connection until it scans the sensor again."
 
     private fun show(state: Libre3ScanState, onBack: () -> Unit = {}) {
         compose.setContent { FreiStilTheme { ScanScreen(state, onBack = onBack) } }

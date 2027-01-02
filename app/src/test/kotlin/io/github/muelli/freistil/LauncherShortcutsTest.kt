@@ -127,7 +127,7 @@ class LauncherShortcutsRunningAppTest {
     @Test
     fun theScanShortcutOpensTheScanScreen() {
         deliver(Libre3LauncherShortcuts.ACTION_SCAN)
-        waitForText("A new sensor starts its 14 days at the first scan.")
+        waitForText("A new sensor starts its wear time at the first scan.")
     }
 
     @Test

@@ -68,7 +68,7 @@ class MainActivityShortcutsTest {
     @Test
     fun ctrlNOpensTheScanScreen() {
         assertThat(ctrl(KeyEvent.KEYCODE_N)).isTrue()
-        compose.onNodeWithText("A new sensor starts its 14 days at the first scan.").assertIsDisplayed()
+        compose.onNodeWithText("A new sensor starts its wear time at the first scan.").assertIsDisplayed()
     }
 
     @Test
@@ -76,7 +76,7 @@ class MainActivityShortcutsTest {
         ctrl(KeyEvent.KEYCODE_N)
         ctrl(KeyEvent.KEYCODE_COMMA)
         compose.onNodeWithText("Glucose unit").assertIsDisplayed()
-        compose.onNodeWithText("A new sensor starts its 14 days at the first scan.").assertDoesNotExist()
+        compose.onNodeWithText("A new sensor starts its wear time at the first scan.").assertDoesNotExist()
     }
 
     @Test
@@ -124,7 +124,7 @@ class MainActivityShortcutsTest {
     fun escapeGoesBackFromTheScanScreen() {
         ctrl(KeyEvent.KEYCODE_N)
         assertThat(press(KeyEvent.KEYCODE_ESCAPE)).isTrue()
-        compose.onNodeWithText("A new sensor starts its 14 days at the first scan.").assertDoesNotExist()
+        compose.onNodeWithText("A new sensor starts its wear time at the first scan.").assertDoesNotExist()
         compose.onNodeWithText("No sensor connected").assertIsDisplayed()
     }
 

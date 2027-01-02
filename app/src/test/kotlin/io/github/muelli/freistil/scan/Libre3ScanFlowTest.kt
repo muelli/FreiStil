@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Written by the lead before the implementation (WP12e, rule 3). Read-only for the implementing worker.
 // D38: no A0/A8 without key material, checked before the reader turns on and again by the session veto.
-// D47: an error answer shows its code only. The screen warns about the 14 days before the scan.
+// D47: an error answer shows its code only. The screen warns about the wear time before the scan.
 package io.github.muelli.freistil.scan
 
 import com.google.common.truth.Truth.assertThat
